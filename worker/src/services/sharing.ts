@@ -5,7 +5,7 @@ import type { AppContext } from "../context.ts";
 import { all, batch, first, newId, nowIso, stmt, type SkillRow, type SqlValue, type UserRow, type Visibility } from "../db.ts";
 import { AppError } from "../errors.ts";
 import type { ConfirmOutcome } from "../mcp/elicit.ts";
-import { requireConfirmation, type ConfirmationAction } from "./confirmations.ts";
+import { collectExecutedConfirmation, requireConfirmation, type ConfirmationAction } from "./confirmations.ts";
 import { sendShareInvite, type InviteStatus } from "./invites.ts";
 import { loadOwnedSkill } from "./skill-access.ts";
 
@@ -177,8 +177,17 @@ async function grantEmails(ctx: AppContext, skillId: string): Promise<string[]> 
  * (`share.company`). Invites emails that have no account yet.
  */
 export async function shareSkill(ctx: AppContext, input: ShareSkillInput): Promise<ShareSkillResult | ConfirmationRequiredResult | CancelledResult> {
-	const skill = await loadOwnedSkill(ctx, input.id);
 	const emails = normalizeCompanyEmails(ctx.env, input.emails ?? []);
+	if (input.confirmation_id !== undefined && input.visibility === "company") {
+		const collected = await collectExecutedConfirmation<ShareSkillResult>(
+			ctx,
+			input.confirmation_id,
+			"share.company",
+			(p) => p.skill === input.id && p.visibility === "company" && JSON.stringify(p.emails ?? []) === JSON.stringify(emails),
+		);
+		if (collected) return collected;
+	}
+	const skill = await loadOwnedSkill(ctx, input.id);
 	const skillId = skillIdOf(skill);
 	// Sharing a private skill with people (and no explicit visibility) makes it
 	// visible to them: "share this with bob" must actually give bob access.

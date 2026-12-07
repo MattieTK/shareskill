@@ -17,8 +17,8 @@ export function governanceResult(tool: string, result: object): CallToolResult {
 		const { confirmation_id, url, message } = result.confirmation_required;
 		const next_step =
 			`The user must confirm this in a browser. Show them this URL and ask them to open it, sign in and press Confirm: ${url}\n` +
-			`When they say they have confirmed, call ${tool} again with the same arguments plus confirmation_id: "${confirmation_id}". ` +
-			`It expires in 15 minutes. Do not open the URL yourself.`;
+			`Pressing Confirm on that page completes the action right away — you do not need to call ${tool} again. ` +
+			`It expires in 15 minutes. Do not open the URL yourself. (Reference confirmation_id: "${confirmation_id}".)`;
 		return {
 			structuredContent: { ...result, next_step },
 			content: [{ type: "text", text: `Confirmation required: ${message}\n\n${next_step}` }],
