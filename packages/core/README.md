@@ -78,7 +78,7 @@ function isIgnoredBundlePath(path: string): boolean;
 function classifyFile(path: string, data?: Uint8Array):
   { allowed: true; kind: "text" | "image" } | { allowed: false; reason: string };
 function imageMatchesExtension(path: string, data: Uint8Array): boolean;
-const TEXT_EXTENSIONS: ReadonlySet<string>, IMAGE_EXTENSIONS: ReadonlySet<string>, TEXT_FILENAMES: ReadonlySet<string>;
+const IMAGE_EXTENSIONS: ReadonlySet<string>, DISALLOWED_EXTENSIONS: ReadonlySet<string>;
 ```
 
 ### `packBundle`
@@ -116,7 +116,7 @@ Everything it finds wrong is collected into a single `BundleError` (`issues` hol
 | `bundle_duplicate_path` | exact duplicates, duplicates after normalizing, and paths differing only in case |
 | `bundle_path_conflict` | a path that is both a file and a directory |
 | `bundle_vcs_dir` | `.git/`, `.hg/` or `.svn/` content |
-| `bundle_file_type` | not on the allowlist (below) |
+| `bundle_file_type` | disallowed file type (`.env`, compiled binary, archive or key/certificate file) |
 | `bundle_file_too_large` | a text file over `maxTextFileBytes` |
 | `bundle_file_not_text` | text is not valid UTF-8, or contains NUL |
 | `bundle_file_content_mismatch` | image bytes don't match the extension's signature |
@@ -130,11 +130,9 @@ Everything it finds wrong is collected into a single `BundleError` (`issues` hol
 
 **File types.**
 
-- Text: a long extension allowlist (`TEXT_EXTENSIONS`: md, txt, json, yaml/yml, toml, ini, cfg, csv, html, css, xml, svg, py, sh, bash, js/mjs/cjs/ts, rb, go, rs, sql, …), plus `env.example`, `env.sample` and `env.template`.
-- Well-known extensionless names (`TEXT_FILENAMES`): LICENSE, Makefile, Dockerfile, `.gitignore`, …
-- Extensionless files that start with `#!`.
+- Text: any file not on the image or disallowed lists, validated as strict UTF-8 without NUL bytes and within `maxTextFileBytes` (and scanned for secrets).
 - Images: png, jpg, jpeg, gif and webp, checked by magic bytes. SVG is treated as text, so it is size-limited and scanned for secrets.
-- `.env` files are rejected with a specific message.
+- Disallowed: `.env` and `.env.*` (except `.example`, `.sample`, `.template`), compiled binaries, archives and key/certificate containers (`DISALLOWED_EXTENSIONS`).
 
 **Executables** are files with any `0o111` mode bit set (`BundleFile.executable`).
 

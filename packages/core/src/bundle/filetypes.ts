@@ -1,73 +1,58 @@
-/** File-type allowlist for bundle contents (SPEC §6). */
+/** File-type classification for bundle contents (SPEC §6). */
 
 export type FileKind = "text" | "image";
-
-/** Extensions (lowercase, without the dot) accepted as UTF-8 text. */
-export const TEXT_EXTENSIONS: ReadonlySet<string> = new Set([
-  // docs & data
-  "md", "markdown", "mdx", "txt", "text", "rst", "adoc", "org", "tex", "bib",
-  "json", "jsonc", "json5", "jsonl", "ndjson", "yaml", "yml", "toml", "ini", "cfg", "conf",
-  "properties", "xml", "csv", "tsv", "html", "htm", "css", "scss", "sass", "less", "svg",
-  "ipynb", "patch", "diff", "graphql", "gql", "proto", "prisma",
-  // templates
-  "j2", "jinja", "jinja2", "tmpl", "tpl", "hbs", "mustache", "liquid", "ejs", "erb",
-  // scripts & code
-  "py", "pyi", "sh", "bash", "zsh", "fish", "ps1", "psm1",
-  "js", "mjs", "cjs", "jsx", "ts", "mts", "cts", "tsx", "vue", "svelte",
-  "rb", "go", "rs", "java", "kt", "kts", "scala", "swift", "c", "h", "cc", "cpp", "hpp", "cs",
-  "php", "pl", "pm", "lua", "r", "jl", "ex", "exs", "erl", "hs", "ml", "clj", "dart", "zig", "nim",
-  "sql", "tf", "tfvars.example", "hcl", "nix", "gradle", "cmake", "mk", "awk", "sed", "vim",
-  // examples of env files (real .env files are rejected)
-  "env.example", "env.sample", "env.template",
-]);
 
 /** Image extensions accepted as binary files (SVG is treated as text). */
 export const IMAGE_EXTENSIONS: ReadonlySet<string> = new Set(["png", "jpg", "jpeg", "gif", "webp"]);
 
-/** Extensionless or dot-file names accepted as text (compared case-insensitively). */
-export const TEXT_FILENAMES: ReadonlySet<string> = new Set([
-  "license", "licence", "copying", "notice", "authors", "contributors", "readme", "changelog", "changes",
-  "makefile", "gnumakefile", "dockerfile", "containerfile", "gemfile", "rakefile", "procfile",
-  "justfile", "brewfile", "pipfile", "vagrantfile",
-  ".gitignore", ".gitattributes", ".editorconfig", ".prettierrc", ".prettierignore", ".eslintrc",
-  ".eslintignore", ".npmignore", ".dockerignore", ".nvmrc", ".node-version", ".python-version",
-  ".ruby-version", ".tool-versions", ".env.example", ".env.sample", ".env.template",
+/** Suffixes that exempt an env file from the `.env` denylist. */
+const ENV_EXAMPLE_SUFFIXES = [".example", ".sample", ".template"];
+
+/** Extensions rejected outright: compiled binaries, archives and key/certificate containers. */
+export const DISALLOWED_EXTENSIONS: ReadonlySet<string> = new Set([
+  // compiled binaries & bytecode
+  "exe", "dll", "so", "dylib", "bin", "wasm", "class", "pyc", "pyo", "o", "obj", "a", "lib",
+  // archives
+  "zip", "tar", "gz", "tgz", "bz2", "xz", "7z", "rar",
+  // key & certificate stores
+  "pem", "key", "p12", "pfx", "jks", "keystore", "der", "crt",
 ]);
 
 export type FileTypeResult =
   | { allowed: true; kind: FileKind }
   | { allowed: false; reason: string };
 
+function isDisallowedEnvFile(base: string): boolean {
+  if (base === ".env") return true;
+  if (!base.startsWith(".env.")) return false;
+  return !ENV_EXAMPLE_SUFFIXES.some((suffix) => base.endsWith(suffix));
+}
+
 /**
- * Classifies a bundle path by name. Extensionless files that are not on the
- * name allowlist are accepted only if they start with a `#!` shebang
- * (scripts); pass `data` to enable that check.
+ * Classifies a bundle path by name. Supported images are classified as
+ * `"image"` (verified against magic bytes during unpack); `.env` files and
+ * disallowed binary/key extensions are rejected; all other paths are
+ * classified as `"text"` and validated as strict UTF-8 without NUL bytes and
+ * within `maxTextFileBytes` during unpack.
  */
-export function classifyFile(path: string, data?: Uint8Array): FileTypeResult {
+export function classifyFile(path: string, _data?: Uint8Array): FileTypeResult {
   const base = (path.split("/").pop() ?? path).toLowerCase();
-  if (TEXT_FILENAMES.has(base)) return { allowed: true, kind: "text" };
-  for (const ext of TEXT_EXTENSIONS) {
-    if (ext.includes(".") && base.endsWith(`.${ext}`)) return { allowed: true, kind: "text" };
-  }
-  const dot = base.lastIndexOf(".");
-  const ext = dot > 0 ? base.slice(dot + 1) : "";
-  if (ext && TEXT_EXTENSIONS.has(ext)) return { allowed: true, kind: "text" };
-  if (ext && IMAGE_EXTENSIONS.has(ext)) return { allowed: true, kind: "image" };
-  if (!ext && data && data.length >= 2 && data[0] === 0x23 && data[1] === 0x21) {
-    return { allowed: true, kind: "text" };
-  }
-  if (base === ".env" || base.startsWith(".env.")) {
+  if (isDisallowedEnvFile(base)) {
     return {
       allowed: false,
       reason: "environment files (.env) are not allowed in skills; ship a .env.example with placeholder values instead",
     };
   }
-  return {
-    allowed: false,
-    reason: ext
-      ? `files with the .${ext} extension are not allowed; skills may contain text files (md, txt, json, yaml, toml, py, sh, js, ts, …) and images (png, jpg, jpeg, gif, svg, webp)`
-      : "extensionless files are only allowed for well-known names (LICENSE, Makefile, Dockerfile, …) or scripts starting with #!",
-  };
+  const dot = base.lastIndexOf(".");
+  const ext = dot > 0 ? base.slice(dot + 1) : "";
+  if (ext && IMAGE_EXTENSIONS.has(ext)) return { allowed: true, kind: "image" };
+  if (ext && DISALLOWED_EXTENSIONS.has(ext)) {
+    return {
+      allowed: false,
+      reason: `files with the .${ext} extension are not allowed; skills may contain UTF-8 text files and images (png, jpg, jpeg, gif, webp)`,
+    };
+  }
+  return { allowed: true, kind: "text" };
 }
 
 /** Checks that image bytes match their extension (prevents smuggling binaries as images). */

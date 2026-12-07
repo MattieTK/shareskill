@@ -9,10 +9,9 @@ import { readTar, writeTar } from "./tar.ts";
 export { BundleError } from "./errors.ts";
 export {
   classifyFile,
+  DISALLOWED_EXTENSIONS,
   imageMatchesExtension,
   IMAGE_EXTENSIONS,
-  TEXT_EXTENSIONS,
-  TEXT_FILENAMES,
   type FileKind,
   type FileTypeResult,
 } from "./filetypes.ts";
