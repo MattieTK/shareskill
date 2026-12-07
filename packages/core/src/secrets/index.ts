@@ -16,7 +16,7 @@ import {
 export { BUILTIN_RULES, isPlaceholder, shannonEntropy, type SecretRule, type Severity } from "./rules.ts";
 
 /** The same-line marker that suppresses findings on that line. */
-export const ALLOW_SECRET_MARKER = "skillshare:allow-secret";
+export const ALLOW_SECRET_MARKER = "shareskill:allow-secret";
 
 export interface Finding {
   /** Stable short hash of rule + path + line (12 hex chars). */
@@ -52,7 +52,7 @@ export interface ScanOptions {
 export interface ScanResult {
   /** Unsuppressed findings, sorted by path then line. */
   findings: Finding[];
-  /** Findings on lines carrying `skillshare:allow-secret`. */
+  /** Findings on lines carrying `shareskill:allow-secret`. */
   suppressed: Finding[];
 }
 
@@ -239,7 +239,7 @@ function isBinary(data: Uint8Array): boolean {
 /**
  * Scans text files for secrets. Image files and binary content are skipped.
  * Returns unsuppressed findings and (separately) findings suppressed with
- * `skillshare:allow-secret`, each sorted by path, line, column.
+ * `shareskill:allow-secret`, each sorted by path, line, column.
  * Throws if an extra pattern's regex is invalid.
  */
 export function scanFiles(files: readonly ScanFile[], opts: ScanOptions = {}): ScanResult {

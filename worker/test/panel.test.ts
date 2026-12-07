@@ -215,10 +215,10 @@ describe("panel_snapshot", () => {
 describe("open_control_panel", () => {
 	it("points at the UI resource and is visible to the model and the app", () => {
 		expect(openControlPanelTool.meta).toMatchObject({
-			ui: { resourceUri: "ui://skillshare/control-panel", visibility: ["model", "app"] },
-			"ui/resourceUri": "ui://skillshare/control-panel",
+			ui: { resourceUri: "ui://shareskill/control-panel", visibility: ["model", "app"] },
+			"ui/resourceUri": "ui://shareskill/control-panel",
 		});
-		expect(openControlPanelTool.description).toBe("Open skillshare's control panel to manage your skills, sharing and skill list.");
+		expect(openControlPanelTool.description).toBe("Open shareskill's control panel to manage your skills, sharing and skill list.");
 		const names = tools.map((tool) => tool.name);
 		expect(names).toContain("open_control_panel");
 		expect(names).toContain("panel_snapshot");
@@ -237,10 +237,10 @@ describe("open_control_panel", () => {
 	});
 });
 
-describe("ui://skillshare/control-panel", () => {
+describe("ui://shareskill/control-panel", () => {
 	it("is registered with the MCP Apps mimeType and a CSP that allows no external domains", () => {
 		expect(resources).toContain(controlPanelResource);
-		expect(controlPanelResource.uri).toBe("ui://skillshare/control-panel");
+		expect(controlPanelResource.uri).toBe("ui://shareskill/control-panel");
 		expect(controlPanelResource.mimeType).toBe("text/html;profile=mcp-app");
 		expect(controlPanelResource.meta).toMatchObject({ ui: { csp: { connectDomains: [], resourceDomains: [] } } });
 	});
@@ -284,21 +284,21 @@ describe("over MCP", () => {
 		const session = await McpTestSession.connect(token);
 		const list = await session.request("tools/list");
 		const listed = list.result!.tools as { name: string; _meta?: Record<string, unknown> }[];
-		expect(listed.find((t) => t.name === "open_control_panel")?._meta).toMatchObject({ ui: { resourceUri: "ui://skillshare/control-panel" } });
+		expect(listed.find((t) => t.name === "open_control_panel")?._meta).toMatchObject({ ui: { resourceUri: "ui://shareskill/control-panel" } });
 		expect(listed.find((t) => t.name === "panel_snapshot")?._meta).toMatchObject({ ui: { visibility: ["app"] } });
 
-		const read = await session.request("resources/read", { uri: "ui://skillshare/control-panel" });
+		const read = await session.request("resources/read", { uri: "ui://shareskill/control-panel" });
 		expect(read.error).toBeUndefined();
 		const [content] = read.result!.contents as { uri: string; mimeType: string; text: string }[];
 		expect(content).toMatchObject({
-			uri: "ui://skillshare/control-panel",
+			uri: "ui://shareskill/control-panel",
 			mimeType: "text/html;profile=mcp-app",
 			// Hosts read the CSP from the content item first (resources/list is the fallback).
 			_meta: { ui: { csp: { connectDomains: [], resourceDomains: [] } } },
 		});
 		const listing = await session.request("resources/list");
 		expect(listing.result!.resources).toContainEqual(
-			expect.objectContaining({ uri: "ui://skillshare/control-panel", mimeType: "text/html;profile=mcp-app", _meta: expect.objectContaining({ ui: expect.anything() }) }),
+			expect.objectContaining({ uri: "ui://shareskill/control-panel", mimeType: "text/html;profile=mcp-app", _meta: expect.objectContaining({ ui: expect.anything() }) }),
 		);
 		expect(content!.text.toLowerCase()).toContain("<!doctype html>");
 	});

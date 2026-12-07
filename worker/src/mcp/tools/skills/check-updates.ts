@@ -1,4 +1,4 @@
-import { CheckUpdatesRequestSchema } from "@skillshare/core/api";
+import { CheckUpdatesRequestSchema } from "@shareskill/core/api";
 import { checkUpdates } from "../../../services/updates.ts";
 import { defineTool, jsonResult } from "../../tool.ts";
 

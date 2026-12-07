@@ -1,4 +1,4 @@
-import type { ConfirmationStatus as CoreConfirmationStatus, ConfirmationStatusResponse } from "@skillshare/core/api";
+import type { ConfirmationStatus as CoreConfirmationStatus, ConfirmationStatusResponse } from "@shareskill/core/api";
 import { audit } from "../audit.ts";
 import { randomToken, sha256Base64Url, sha256Hex } from "../auth/crypto.ts";
 import type { AppContext } from "../context.ts";
@@ -16,9 +16,9 @@ import { ElicitationUnavailableError, type ConfirmOutcome } from "../mcp/elicit.
  *
  * - The **token** in the `/confirm/<token>` URL is 32 random bytes (base64url).
  * - The **confirmation_id** the caller passes back is a one-way hash of the
- *   token: `id = sha256b64url("skillshare:confirmation-id:" + token)`.
+ *   token: `id = sha256b64url("shareskill:confirmation-id:" + token)`.
  * - The row's primary key is a hash of the id:
- *   `token_hash = sha256hex("skillshare:confirmation-row:" + id)`.
+ *   `token_hash = sha256hex("shareskill:confirmation-row:" + id)`.
  *   So the token is never stored, the id finds the row with a PK lookup (status
  *   polling, retries), and knowing the id does not give the token (the confirm
  *   page only accepts the token).
@@ -59,7 +59,7 @@ export const CONFIRMATION_TTL_MS = 15 * 60_000;
 const MAX_PENDING_PER_USER = 25;
 
 export type ConfirmationState = "pending" | "confirmed" | "cancelled";
-/** Status as reported to the CLI (`ConfirmationStatusSchema` in @skillshare/core/api). */
+/** Status as reported to the CLI (`ConfirmationStatusSchema` in @shareskill/core/api). */
 export type ConfirmationStatus = CoreConfirmationStatus;
 
 export interface ConfirmationEnvelope {
@@ -110,11 +110,11 @@ export function canonicalJson(value: unknown): string {
 }
 
 export function confirmationIdForToken(token: string): Promise<string> {
-	return sha256Base64Url(`skillshare:confirmation-id:${token}`);
+	return sha256Base64Url(`shareskill:confirmation-id:${token}`);
 }
 
 export function rowKeyForConfirmationId(confirmationId: string): Promise<string> {
-	return sha256Hex(`skillshare:confirmation-row:${confirmationId}`);
+	return sha256Hex(`shareskill:confirmation-row:${confirmationId}`);
 }
 
 const TOKEN_SHAPE = /^[A-Za-z0-9_-]{43}$/;
@@ -327,7 +327,7 @@ export async function decideConfirmation(ctx: AppContext, loaded: LoadedConfirma
 	return next.state;
 }
 
-/** `ConfirmationStatusResponse` from @skillshare/core/api. */
+/** `ConfirmationStatusResponse` from @shareskill/core/api. */
 export type ConfirmationStatusInfo = ConfirmationStatusResponse;
 
 /** GET /api/v1/confirmations/:id: status for CLI polling. Only the confirmation's own user can see it. */

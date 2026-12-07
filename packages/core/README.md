@@ -1,18 +1,18 @@
-# @skillshare/core
+# @shareskill/core
 
-Shared, platform-neutral logic for skillshare: the bundle format (tar.gz), SKILL.md frontmatter parsing and validation, secret scanning, skill package validation, IDs, the REST wire types, the local client table and the `{{ORIGIN}}` placeholder filler.
+Shared, platform-neutral logic for shareskill: the bundle format (tar.gz), SKILL.md frontmatter parsing and validation, secret scanning, skill package validation, IDs, the REST wire types, the local client table and the `{{ORIGIN}}` placeholder filler.
 
 - **Runtimes:** Cloudflare Workers and Node 22+. Only Web APIs are used: `CompressionStream`/`DecompressionStream`, `crypto.subtle`, `TextEncoder`/`TextDecoder`, `atob`/`btoa`. There are no `node:*` imports and no `Buffer`.
-- **Dependencies:** `zod` (used by `@skillshare/core/api` only).
+- **Dependencies:** `zod` (used by `@shareskill/core/api` only).
 - **Consumption:** the package exports TypeScript sources (`"."` → `src/index.ts`, `"./api"` → `src/api/index.ts`). Relative imports use `.ts` extensions and only erasable syntax, so the sources work with bundlers (Vite, esbuild) and with Node's type stripping.
   - Consumers need `allowImportingTsExtensions` (or a bundler) and either the `DOM` lib, Workers types or `@types/node` for the stream, crypto and encoding globals.
 
 ```ts
-import { validateBundle, packBundle, parseSkillId } from "@skillshare/core";
-import { FinalizeUploadRequestSchema, type SkillSummary } from "@skillshare/core/api";
+import { validateBundle, packBundle, parseSkillId } from "@shareskill/core";
+import { FinalizeUploadRequestSchema, type SkillSummary } from "@shareskill/core/api";
 ```
 
-Scripts: `pnpm --filter @skillshare/core typecheck` (src with no Node types, then src + tests with Node types) and `pnpm --filter @skillshare/core test`.
+Scripts: `pnpm --filter @shareskill/core typecheck` (src with no Node types, then src + tests with Node types) and `pnpm --filter @shareskill/core test`.
 
 ---
 
@@ -241,7 +241,7 @@ function redactSecret(secret: string): string;
 function findingId(rule: string, path: string, line: number): string;
 function isPlaceholder(value: string): boolean;
 function shannonEntropy(s: string): number;
-const ALLOW_SECRET_MARKER = "skillshare:allow-secret";
+const ALLOW_SECRET_MARKER = "shareskill:allow-secret";
 const BUILTIN_RULES: readonly SecretRule[];
 ```
 
@@ -285,7 +285,7 @@ const BUILTIN_RULES: readonly SecretRule[];
 - the AWS docs keys (`…EXAMPLE`)
 - the jwt.io sample token
 
-**Suppression:** a finding on a line that contains `skillshare:allow-secret` goes into `suppressed` (record these in the audit log) instead of `findings`.
+**Suppression:** a finding on a line that contains `shareskill:allow-secret` goes into `suppressed` (record these in the audit log) instead of `findings`.
 
 **No finding ever contains the secret.** Only `preview` derives from it.
 
@@ -381,7 +381,7 @@ suffix (`-2`, …).
 
 ---
 
-## API types (`@skillshare/core/api`)
+## API types (`@shareskill/core/api`)
 
 Each shape has a zod schema `FooSchema` and an inferred type `Foo`. Fields are snake_case on the wire, and timestamps are ISO 8601 strings.
 
@@ -474,6 +474,6 @@ The module also makes compile-time assertions that core's `ManifestEntry`, `Vali
 `CLIENT_PATHS` lists the local agent clients (`claude-code`, `codex`, `opencode`, `pi`): config dir, native user and project skills folders, the other folders each one also reads, reserved names, session-start hook location and the documentation sources the paths were verified against. Path functions take a `ClientPathContext` (`{home, env, join}`) instead of using Node APIs:
 
 - the CLI binds it to the real home, environment and `node:path` `join` (`cli/src/clients/registry.ts`);
-- the Worker's `setup_skillshare` tool uses `DISPLAY_PATH_CONTEXT` (`~`, no env, `/`), e.g. `clientDisplayPaths(clientPaths("claude-code")!)` → `{userDir: "~/.claude/skills", …}`. `GENERIC_USER_SKILLS_DIR` is `~/.agents/skills` (Codex's folder, also read by OpenCode and Pi).
+- the Worker's `setup_shareskill` tool uses `DISPLAY_PATH_CONTEXT` (`~`, no env, `/`), e.g. `clientDisplayPaths(clientPaths("claude-code")!)` → `{userDir: "~/.claude/skills", …}`. `GENERIC_USER_SKILLS_DIR` is `~/.agents/skills` (Codex's folder, also read by OpenCode and Pi).
 
-`fillPlaceholders(text, origin)` replaces `{{ORIGIN}}` (the URL's origin), `{{MCP_URL}}` (`<origin>/mcp`) and `{{HOST}}` (its hostname); `unfilledPlaceholders(text)` lists any `{{NAME}}` left. The skillshare skill (`skills/skillshare/SKILL.md`) is filled with it by the Worker and by `skillshare install-self-skill`.
+`fillPlaceholders(text, origin)` replaces `{{ORIGIN}}` (the URL's origin), `{{MCP_URL}}` (`<origin>/mcp`) and `{{HOST}}` (its hostname); `unfilledPlaceholders(text)` lists any `{{NAME}}` left. The shareskill skill (`skills/shareskill/SKILL.md`) is filled with it by the Worker and by `shareskill install-self-skill`.

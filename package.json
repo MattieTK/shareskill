@@ -1,12 +1,12 @@
 {
-  "name": "skillshare",
+  "name": "shareskill",
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "pnpm --filter @skillshare/panel build && pnpm --filter @skillshare/worker build && pnpm --filter @skillshare/cli build",
-    "build:panel": "pnpm --filter @skillshare/panel build",
+    "build": "pnpm --filter @shareskill/panel build && pnpm --filter @shareskill/worker build && pnpm --filter @shareskill/cli build",
+    "build:panel": "pnpm --filter @shareskill/panel build",
     "typecheck": "pnpm -r typecheck",
     "test": "pnpm -r test",
-    "e2e": "pnpm --filter @skillshare/e2e e2e"
+    "e2e": "pnpm --filter @shareskill/e2e e2e"
   }
 }

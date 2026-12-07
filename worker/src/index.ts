@@ -13,7 +13,9 @@ import { errorPage } from "./web/html.ts";
 
 // Durable Object classes must be exported from the entrypoint (see `exports`
 // in cloudflare.config.ts). Keep other exports out of this module: every named
-// export of a Worker entrypoint is treated as an entrypoint.
+// export of a Worker entrypoint is treated as an entrypoint. `SkillshareMcp` is a
+// legacy (pre-rename) class name, kept because renaming a deployed DO class
+// needs a migration; see src/mcp/agent.ts.
 export { SkillshareMcp };
 
 function edgeAuthErrorResponse(request: Request, error: AccessEdgeAuthError): Response {
@@ -66,7 +68,7 @@ export default {
 		} catch (error) {
 			console.error("OAuth provider configuration error", error);
 			return new Response(
-				"skillshare is misconfigured: PUBLIC_URL must be an https URL (http is only accepted on localhost/127.0.0.1). " +
+				"shareskill is misconfigured: PUBLIC_URL must be an https URL (http is only accepted on localhost/127.0.0.1). " +
 					"Over a tailnet, use `tailscale serve` so the dev server is reached over https.",
 				{ status: 500 },
 			);

@@ -86,7 +86,7 @@ describe("login", () => {
     const r = await cli(ctx, "whoami", "--json");
     expect(r.code).toBe(4);
     expect(r.json.error.code).toBe("session_expired");
-    expect(r.json.error.hint).toContain("skillshare login");
+    expect(r.json.error.hint).toContain("shareskill login");
   });
 
   it("logout removes tokens", async () => {

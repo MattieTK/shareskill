@@ -26,7 +26,7 @@ export interface Ctx {
   /** Confirmation polling interval / overall timeout (ms). */
   confirmationPollMs: number;
   confirmationTimeoutMs: number;
-  /** Absolute path of the running CLI script (used to build hook commands when `skillshare` is not on PATH). */
+  /** Absolute path of the running CLI script (used to build hook commands when `shareskill` is not on PATH). */
   scriptPath: string | undefined;
 }
 
@@ -63,8 +63,8 @@ export function realContext(): Ctx {
     stderr: (t) => process.stderr.write(t),
     interactive: Boolean(process.stdin.isTTY && process.stdout.isTTY),
     fetch: globalThis.fetch.bind(globalThis),
-    // SKILLSHARE_NO_BROWSER=1: never launch a browser (headless machines, agents, the e2e run); URLs are still printed.
-    openBrowser: env.SKILLSHARE_NO_BROWSER ? async () => false : realOpenBrowser,
+    // SHARESKILL_NO_BROWSER=1: never launch a browser (headless machines, agents, the e2e run); URLs are still printed.
+    openBrowser: env.SHARESKILL_NO_BROWSER ? async () => false : realOpenBrowser,
     async prompt(question) {
       const rl = createInterface({ input: process.stdin, output: process.stderr });
       try {

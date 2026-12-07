@@ -8,7 +8,7 @@ import { buildPanelSnapshot } from "./snapshot.ts";
  */
 export const panelSnapshotTool = defineTool({
 	name: "panel_snapshot",
-	description: "Data for the skillshare control panel UI: your skills and sharing, your MCP skill list, and transfers.",
+	description: "Data for the shareskill control panel UI: your skills and sharing, your MCP skill list, and transfers.",
 	inputSchema: {},
 	annotations: { readOnlyHint: true, openWorldHint: false },
 	meta: { ui: { visibility: ["app"] } },

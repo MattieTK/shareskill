@@ -1,4 +1,4 @@
-import type { CancelTransferResponse, RespondTransferResponse, Transfer, TransferResult } from "@skillshare/core/api";
+import type { CancelTransferResponse, RespondTransferResponse, Transfer, TransferResult } from "@shareskill/core/api";
 import { auditActionSql, auditStatement } from "../audit.ts";
 import { normalizeEmail } from "../config.ts";
 import type { AppContext } from "../context.ts";
@@ -30,10 +30,10 @@ import { loadOwnedSkill } from "./skill-access.ts";
 export const TRANSFER_TTL_MS = 7 * 24 * 60 * 60_000;
 const OPEN = "('awaiting_sender', 'awaiting_recipient')";
 
-/** `Transfer` from @skillshare/core/api. */
+/** `Transfer` from @shareskill/core/api. */
 export type TransferInfo = Transfer & { status: TransferStatus };
 
-/** `TransferResult` from @skillshare/core/api, with every optional field the Worker always sets. */
+/** `TransferResult` from @shareskill/core/api, with every optional field the Worker always sets. */
 export type TransferSkillResult = TransferResult & {
 	transfer: TransferInfo;
 	message: string;
@@ -41,7 +41,7 @@ export type TransferSkillResult = TransferResult & {
 	notification_status: NotificationStatus;
 };
 
-/** `RespondTransferResponse` / `CancelTransferResponse` from @skillshare/core/api. */
+/** `RespondTransferResponse` / `CancelTransferResponse` from @shareskill/core/api. */
 export type RespondTransferResult = RespondTransferResponse & CancelTransferResponse & { transfer: TransferInfo };
 
 interface TransferJoinRow extends TransferRow {

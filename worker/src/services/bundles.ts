@@ -1,4 +1,4 @@
-import { DEFAULT_BUNDLE_LIMITS } from "@skillshare/core";
+import { DEFAULT_BUNDLE_LIMITS } from "@shareskill/core";
 import { base64UrlDecode, base64UrlEncode } from "../auth/crypto.ts";
 import { AppError } from "../errors.ts";
 
@@ -71,7 +71,7 @@ function signingKey(env: Env): Promise<CryptoKey> {
 }
 
 function signedBytes(payload: string): Uint8Array {
-	return encoder.encode(`skillshare-bundle-url-v1.${payload}`);
+	return encoder.encode(`shareskill-bundle-url-v1.${payload}`);
 }
 
 export function nowSeconds(): number {

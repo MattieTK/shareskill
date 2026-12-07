@@ -72,7 +72,7 @@ export async function pkcePair(): Promise<{ verifier: string; challenge: string 
 }
 
 /** Registers a public client via DCR, the way the CLI and MCP clients do. */
-export async function registerClient(redirectUris: string[] = [CLI_REDIRECT_URI], clientName = "skillshare CLI"): Promise<string> {
+export async function registerClient(redirectUris: string[] = [CLI_REDIRECT_URI], clientName = "shareskill CLI"): Promise<string> {
 	const response = await workerFetch("/oauth/register", {
 		method: "POST",
 		headers: { "Content-Type": "application/json" },
@@ -258,7 +258,7 @@ export class McpTestSession {
 			jsonrpc: "2.0",
 			id: 0,
 			method: "initialize",
-			params: { protocolVersion: MCP_PROTOCOL_VERSION, capabilities, clientInfo: { name: "skillshare-tests", version: "0.0.0" } },
+			params: { protocolVersion: MCP_PROTOCOL_VERSION, capabilities, clientInfo: { name: "shareskill-tests", version: "0.0.0" } },
 		}, origin);
 		expect(response.status, await response.clone().text()).toBe(200);
 		const sessionId = response.headers.get("mcp-session-id") ?? undefined;
@@ -343,7 +343,7 @@ export interface V2Client {
 export async function v2Client(token: string, options: V2ClientOptions = {}): Promise<V2Client> {
 	const elicitations: string[] = [];
 	const client = new Client(
-		{ name: "skillshare-tests-v2", version: "0.0.0" },
+		{ name: "shareskill-tests-v2", version: "0.0.0" },
 		{
 			capabilities: options.answer ? { elicitation: { form: {} } } : {},
 			versionNegotiation: { mode: options.era === "legacy" ? "legacy" : { pin: "2026-07-28" } },

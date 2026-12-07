@@ -1,4 +1,4 @@
-import type { InviteStatus as CoreInviteStatus, NotificationStatus as CoreNotificationStatus } from "@skillshare/core/api";
+import type { InviteStatus as CoreInviteStatus, NotificationStatus as CoreNotificationStatus } from "@shareskill/core/api";
 import { audit } from "../audit.ts";
 import { isCompanyEmail, normalizeEmail } from "../config.ts";
 import type { AppContext } from "../context.ts";
@@ -49,7 +49,7 @@ export const SENDER_DAILY_LIMIT = 50;
 /** Audit actions that count towards a sender's daily email limit. */
 const COUNTED_ACTIONS = ["invite.sent", "transfer.notified"] as const;
 
-/** What happened about an invite email (`InviteStatusSchema` in @skillshare/core/api). */
+/** What happened about an invite email (`InviteStatusSchema` in @shareskill/core/api). */
 export type InviteStatus = CoreInviteStatus;
 
 /** Removes control characters (header-injection and layout safety for names in subjects). */
@@ -82,22 +82,22 @@ function errorCode(error: unknown): string {
 }
 
 function from(env: Env): { email: string; name: string } {
-	return { email: env.INVITE_FROM, name: "skillshare" };
+	return { email: env.INVITE_FROM, name: "shareskill" };
 }
 
 export function inviteEmail(ctx: AppContext, to: string, skillId: string): OutboundEmail {
 	const origin = ctx.origin;
 	const sharer = senderName(ctx);
-	const subject = `${sharer} shared the skill ${skillId} with you on skillshare`;
-	const text = `${sharer} shared the skill ${skillId} with you on skillshare, your company's private registry for Agent Skills.
+	const subject = `${sharer} shared the skill ${skillId} with you on shareskill`;
+	const text = `${sharer} shared the skill ${skillId} with you on shareskill, your company's private registry for Agent Skills.
 
-To get it, connect your agent or install the skillshare CLI. Instructions:
+To get it, connect your agent or install the shareskill CLI. Instructions:
 ${origin}/
 
 Sign in with your company account (${to}).`;
 	const html = `<!doctype html><html><body style="font-family:system-ui,sans-serif;line-height:1.5">
-<p><strong>${escapeHtml(sharer)}</strong> shared the skill <code>${escapeHtml(skillId)}</code> with you on skillshare, your company's private registry for Agent Skills.</p>
-<p>To get it, connect your agent or install the skillshare CLI: <a href="${escapeHtml(origin)}/">${escapeHtml(origin)}</a></p>
+<p><strong>${escapeHtml(sharer)}</strong> shared the skill <code>${escapeHtml(skillId)}</code> with you on shareskill, your company's private registry for Agent Skills.</p>
+<p>To get it, connect your agent or install the shareskill CLI: <a href="${escapeHtml(origin)}/">${escapeHtml(origin)}</a></p>
 <p style="color:#666">Sign in with your company account (${escapeHtml(to)}).</p>
 </body></html>`;
 	return { from: from(ctx.env), to, subject, text, html };
@@ -106,17 +106,17 @@ Sign in with your company account (${to}).`;
 export function transferEmail(ctx: AppContext, to: string, skillId: string, expiresAt: string): OutboundEmail {
 	const origin = ctx.origin;
 	const sharer = senderName(ctx);
-	const subject = `${sharer} wants to transfer the skill ${skillId} to you on skillshare`;
-	const text = `${sharer} wants to make you the owner of the skill ${skillId} on skillshare.
+	const subject = `${sharer} wants to transfer the skill ${skillId} to you on shareskill`;
+	const text = `${sharer} wants to make you the owner of the skill ${skillId} on shareskill.
 
-Nothing changes until you accept. Ask your agent to list your skillshare transfers (list_transfers), or run:
-  skillshare transfers
-  skillshare accept <transfer-id>    (or: skillshare decline <transfer-id>)
+Nothing changes until you accept. Ask your agent to list your shareskill transfers (list_transfers), or run:
+  shareskill transfers
+  shareskill accept <transfer-id>    (or: shareskill decline <transfer-id>)
 
 The request expires at ${expiresAt}. How to connect: ${origin}/`;
 	const html = `<!doctype html><html><body style="font-family:system-ui,sans-serif;line-height:1.5">
-<p><strong>${escapeHtml(sharer)}</strong> wants to make you the owner of the skill <code>${escapeHtml(skillId)}</code> on skillshare.</p>
-<p>Nothing changes until you accept. Ask your agent to list your skillshare transfers, or run <code>skillshare transfers</code> and then <code>skillshare accept &lt;transfer-id&gt;</code> (or <code>decline</code>).</p>
+<p><strong>${escapeHtml(sharer)}</strong> wants to make you the owner of the skill <code>${escapeHtml(skillId)}</code> on shareskill.</p>
+<p>Nothing changes until you accept. Ask your agent to list your shareskill transfers, or run <code>shareskill transfers</code> and then <code>shareskill accept &lt;transfer-id&gt;</code> (or <code>decline</code>).</p>
 <p style="color:#666">The request expires at ${escapeHtml(expiresAt)}. How to connect: <a href="${escapeHtml(origin)}/">${escapeHtml(origin)}</a></p>
 </body></html>`;
 	return { from: from(ctx.env), to, subject, text, html };
@@ -178,7 +178,7 @@ export async function sendShareInvite(ctx: AppContext, input: { email: string; s
 	return "sent";
 }
 
-/** Whether a transfer recipient was emailed (`NotificationStatusSchema` in @skillshare/core/api). */
+/** Whether a transfer recipient was emailed (`NotificationStatusSchema` in @shareskill/core/api). */
 export type NotificationStatus = CoreNotificationStatus;
 
 /** Emails the recipient of a transfer. Never throws for delivery problems. */

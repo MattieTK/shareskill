@@ -7,11 +7,11 @@ export const EXIT = {
   USAGE: 2,
   /** A browser confirmation is still pending (timed out waiting, or `--no-wait`). Re-run with `--confirmation=<id>`. */
   CONFIRMATION_PENDING: 3,
-  /** Not logged in, or the session expired. Run `skillshare login`. */
+  /** Not logged in, or the session expired. Run `shareskill login`. */
   AUTH: 4,
   /** Publish blocked: validation errors or unacknowledged secret findings. */
   BLOCKED: 5,
-  /** Install target is occupied by something skillshare does not own (or by another skill). */
+  /** Install target is occupied by something shareskill does not own (or by another skill). */
   CONFLICT: 6,
   /** Server unreachable / network error. */
   NETWORK: 7,
@@ -36,7 +36,7 @@ export class CliError extends Error {
 }
 
 export function usageError(message: string, hint?: string): CliError {
-  return new CliError("usage", message, { exitCode: EXIT.USAGE, hint: hint ?? "Run `skillshare --help` for usage." });
+  return new CliError("usage", message, { exitCode: EXIT.USAGE, hint: hint ?? "Run `shareskill --help` for usage." });
 }
 
 export function errorMessage(error: unknown): string {

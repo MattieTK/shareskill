@@ -24,7 +24,7 @@ export interface Me {
 
 export interface Grant {
 	email: string;
-	/** Whether that address has a skillshare account (people without one were sent an invite). */
+	/** Whether that address has a shareskill account (people without one were sent an invite). */
 	signed_up: boolean;
 }
 
@@ -94,7 +94,7 @@ export interface ToolResultLike {
 	content?: Array<{ type: string; text?: string } | Record<string, unknown>>;
 }
 
-/** `{confirmation_required}` from a governance tool (ConfirmationRequired in @skillshare/core/api). */
+/** `{confirmation_required}` from a governance tool (ConfirmationRequired in @shareskill/core/api). */
 export interface PendingConfirmation {
 	confirmation_id: string;
 	url: string;

@@ -1,4 +1,4 @@
-import { HANDLE_MAX_LENGTH, handleFromEmail, handleWithSuffix, normalizeEmail } from "@skillshare/core";
+import { HANDLE_MAX_LENGTH, handleFromEmail, handleWithSuffix, normalizeEmail } from "@shareskill/core";
 import { auditStatement } from "../audit.ts";
 import { isCompanyEmail } from "../config.ts";
 import { createAppContext, userFromRow, type User } from "../context.ts";
@@ -29,7 +29,7 @@ export function isAuthProps(value: unknown): value is AuthProps {
  * character outside [a-z0-9-] replaced by "-". Collisions get a numeric
  * suffix in `upsertUserOnLogin` ("jane-doe-2").
  *
- * Uses the shared rule from @skillshare/core (`handleFromEmail`), which caps
+ * Uses the shared rule from @shareskill/core (`handleFromEmail`), which caps
  * the base at HANDLE_BASE_MAX_LENGTH (48) so a suffixed handle always fits
  * HANDLE_MAX_LENGTH (64), the one handle limit shared by core, the API
  * schemas and the users.handle CHECK.

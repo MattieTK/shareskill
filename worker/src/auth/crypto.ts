@@ -63,7 +63,7 @@ export function deriveAesKey(secret: string, purpose: string): Promise<CryptoKey
 		key = (async () => {
 			const material = await crypto.subtle.importKey("raw", encoder.encode(secret), "HKDF", false, ["deriveKey"]);
 			return crypto.subtle.deriveKey(
-				{ name: "HKDF", hash: "SHA-256", salt: encoder.encode("skillshare"), info: encoder.encode(purpose) },
+				{ name: "HKDF", hash: "SHA-256", salt: encoder.encode("shareskill"), info: encoder.encode(purpose) },
 				material,
 				{ name: "AES-GCM", length: 256 },
 				false,

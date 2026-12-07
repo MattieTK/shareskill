@@ -1,5 +1,5 @@
 {
-  "name": "@skillshare/e2e",
+  "name": "@shareskill/e2e",
   "private": true,
   "type": "module",
   "description": "End-to-end run: real Worker (cf dev, dev auth) + the built CLI + an MCP client",

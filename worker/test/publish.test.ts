@@ -377,7 +377,7 @@ describe("secret findings", () => {
 
 	it("suppressed findings publish and are audited", async () => {
 		const alice = await signInUser("sec-allow@example.com");
-		const result = await publishViaMcp(alice.token, skillFiles("allowed", { body: `token ${FAKE_GITHUB_TOKEN} <!-- skillshare:allow-secret -->\n` }));
+		const result = await publishViaMcp(alice.token, skillFiles("allowed", { body: `token ${FAKE_GITHUB_TOKEN} <!-- shareskill:allow-secret -->\n` }));
 		expect(result).toMatchObject({ skill: { id: "@sec-allow/allowed" } });
 		const skill = (await skillRow("@sec-allow/allowed"))!;
 		const audit = await all<{ action: string; detail_json: string }>(env.DB, "SELECT action, detail_json FROM audit_log WHERE skill_id = ?", skill.id);

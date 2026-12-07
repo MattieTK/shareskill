@@ -1,4 +1,4 @@
-import { UnshareRequestSchema } from "@skillshare/core/api";
+import { UnshareRequestSchema } from "@shareskill/core/api";
 import { z } from "zod";
 import { unshareSkill } from "../../../services/sharing.ts";
 import { defineTool, jsonResult } from "../../tool.ts";

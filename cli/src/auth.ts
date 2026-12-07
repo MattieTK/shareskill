@@ -61,7 +61,7 @@ export async function discover(ctx: Ctx, server: string): Promise<AuthServerMeta
   if (!res.ok) {
     if (res.status === 404) return defaults;
     throw new CliError("oauth_discovery_failed", `OAuth discovery at ${wellKnown} failed (HTTP ${res.status}).`, {
-      hint: "Check the server URL; it should be your skillshare Worker's origin.",
+      hint: "Check the server URL; it should be your shareskill Worker's origin.",
     });
   }
   const meta = (await res.json()) as Partial<AuthServerMetadata>;
@@ -81,7 +81,7 @@ export async function registerClient(ctx: Ctx, server: string, meta: AuthServerM
     method: "POST",
     headers: { "Content-Type": "application/json", Accept: "application/json" },
     body: JSON.stringify({
-      client_name: "skillshare CLI",
+      client_name: "shareskill CLI",
       redirect_uris: ["http://127.0.0.1/callback"],
       grant_types: ["authorization_code", "refresh_token"],
       response_types: ["code"],
@@ -123,15 +123,15 @@ export async function startCallbackServer(state: string, timeoutMs: number): Pro
       res.end(PAGE(title, text));
     };
     if (url.searchParams.get("state") !== state) {
-      send(400, "Sign-in failed", "The response did not match this login attempt (state mismatch). Run <code>skillshare login</code> again.");
-      rejectCode(new CliError("oauth_state_mismatch", "Login failed: the OAuth state did not match.", { exitCode: EXIT.AUTH, hint: "Run `skillshare login` again." }));
+      send(400, "Sign-in failed", "The response did not match this login attempt (state mismatch). Run <code>shareskill login</code> again.");
+      rejectCode(new CliError("oauth_state_mismatch", "Login failed: the OAuth state did not match.", { exitCode: EXIT.AUTH, hint: "Run `shareskill login` again." }));
       return;
     }
     const error = url.searchParams.get("error");
     if (error) {
       const description = url.searchParams.get("error_description") ?? error;
       send(400, "Sign-in failed", "You can close this tab and check the terminal.");
-      rejectCode(new CliError("oauth_denied", `Login failed: ${description}`, { exitCode: EXIT.AUTH, hint: "Run `skillshare login` to try again." }));
+      rejectCode(new CliError("oauth_denied", `Login failed: ${description}`, { exitCode: EXIT.AUTH, hint: "Run `shareskill login` to try again." }));
       return;
     }
     const code = url.searchParams.get("code");
@@ -140,7 +140,7 @@ export async function startCallbackServer(state: string, timeoutMs: number): Pro
       rejectCode(new CliError("oauth_no_code", "Login failed: no authorization code.", { exitCode: EXIT.AUTH }));
       return;
     }
-    send(200, "Signed in to skillshare", "You can close this tab and return to the terminal.");
+    send(200, "Signed in to shareskill", "You can close this tab and return to the terminal.");
     resolveCode(code);
   });
   await new Promise<void>((res, rej) => {
@@ -149,7 +149,7 @@ export async function startCallbackServer(state: string, timeoutMs: number): Pro
   });
   const { port } = server.address() as AddressInfo;
   const timer = setTimeout(
-    () => rejectCode(new CliError("login_timeout", "Timed out waiting for the browser sign-in.", { exitCode: EXIT.AUTH, hint: "Run `skillshare login` again." })),
+    () => rejectCode(new CliError("login_timeout", "Timed out waiting for the browser sign-in.", { exitCode: EXIT.AUTH, hint: "Run `shareskill login` again." })),
     timeoutMs,
   );
   timer.unref();
@@ -172,7 +172,7 @@ export async function exchangeToken(ctx: Ctx, server: string, meta: AuthServerMe
   });
   if (status >= 300 || typeof body.access_token !== "string") {
     const reason = typeof body.error_description === "string" ? body.error_description : typeof body.error === "string" ? body.error : `HTTP ${status}`;
-    throw new CliError("oauth_token_failed", `Token exchange failed: ${reason}`, { exitCode: EXIT.AUTH, hint: "Run `skillshare login` again." });
+    throw new CliError("oauth_token_failed", `Token exchange failed: ${reason}`, { exitCode: EXIT.AUTH, hint: "Run `shareskill login` again." });
   }
   return {
     access_token: body.access_token,

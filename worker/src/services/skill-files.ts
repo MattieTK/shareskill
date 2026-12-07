@@ -1,4 +1,4 @@
-import { sha256Hex, STORED_BUNDLE_READ_LIMITS, unpackBundle, type FileKind, type ManifestEntry } from "@skillshare/core";
+import { sha256Hex, STORED_BUNDLE_READ_LIMITS, unpackBundle, type FileKind, type ManifestEntry } from "@shareskill/core";
 import type { AppContext } from "../context.ts";
 import type { SkillVersionRow } from "../db.ts";
 import { AppError } from "../errors.ts";
@@ -11,7 +11,7 @@ import type { VisibleSkillVersion } from "./skill-list.ts";
  * - Callers pass a `VisibleSkillVersion`, which only `skill-list.ts` hands
  *   out after the `VISIBLE_TO_VIEWER` check. So authorization always happens
  *   before anything here touches the cache or R2.
- * - Files come from the version's R2 bundle, unpacked with @skillshare/core.
+ * - Files come from the version's R2 bundle, unpacked with @shareskill/core.
  *   The bundle's sha256 must equal the version's, and every file's sha256 and
  *   size must equal the manifest's (the manifest is what clients verify
  *   against); otherwise nothing from that bundle is served.
@@ -94,7 +94,7 @@ function decodeEntry(bytes: Uint8Array, path: string): SkillFileContent | null {
 function cacheKey(ctx: AppContext, bundleSha256: string): Request {
 	// Content-addressed: the same bundle has the same key for every viewer. Only
 	// reachable after authorization (the hash comes from an authorized row).
-	return new Request(`${ctx.origin}/__skillshare/cache/bundle-files/v1/${bundleSha256}`);
+	return new Request(`${ctx.origin}/__shareskill/cache/bundle-files/v1/${bundleSha256}`);
 }
 
 function openCache(): Cache | null {

@@ -1,4 +1,4 @@
-import { validateFiles } from "@skillshare/core";
+import { validateFiles } from "@shareskill/core";
 import {
   CreateUploadResponseSchema,
   type Finding,
@@ -7,7 +7,7 @@ import {
   type PublishSuccess,
   ValidationFailedDetailsSchema,
   VisibilitySchema,
-} from "@skillshare/core/api";
+} from "@shareskill/core/api";
 import { basename, resolve } from "node:path";
 import { withConfirmation } from "../confirm.ts";
 import { CliError, EXIT, usageError } from "../errors.ts";
@@ -16,7 +16,7 @@ import { api, bool, type Cmd, confirmationOptions, list, str } from "./common.ts
 
 export async function publish(c: Cmd): Promise<void> {
   const dirArg = c.positionals[0];
-  if (!dirArg) throw usageError("Missing the skill directory.", "Usage: skillshare publish <dir> [--changelog …] [--visibility private|people|company]");
+  if (!dirArg) throw usageError("Missing the skill directory.", "Usage: shareskill publish <dir> [--changelog …] [--visibility private|people|company]");
   const dir = resolve(c.ctx.cwd, dirArg);
   const visibilityArg = str(c.values, "visibility");
   const visibility = visibilityArg === undefined ? undefined : VisibilitySchema.safeParse(visibilityArg);
@@ -30,7 +30,7 @@ export async function publish(c: Cmd): Promise<void> {
   const v = await validateFiles(files, { expectedName: name });
   c.out.progress(`Checked ${dir}: ${v.fileCount} files, ${v.bundle.length} bytes compressed.`);
   printReport(c.out, v);
-  if (v.suppressed.length) c.out.progress(`${v.suppressed.length} finding(s) suppressed with skillshare:allow-secret (recorded in the audit log on publish).`);
+  if (v.suppressed.length) c.out.progress(`${v.suppressed.length} finding(s) suppressed with shareskill:allow-secret (recorded in the audit log on publish).`);
   if (v.errors.length > 0) {
     throw new CliError("validation_failed", `${dir} is not a valid skill (${v.errors.length} error${v.errors.length === 1 ? "" : "s"}).`, {
       exitCode: EXIT.BLOCKED,
@@ -87,7 +87,7 @@ export async function publish(c: Cmd): Promise<void> {
   if (ok.warnings?.length) printReport(c.out, { warnings: ok.warnings });
   c.out.line(`Published ${ok.skill.id} v${ok.version.version} (visibility: ${ok.skill.visibility}).`);
   if (ok.message) c.out.line(ok.message);
-  if (ok.skill.visibility === "private") c.out.line(`Share it: skillshare share ${ok.skill.id} --email someone@company.com  (or --visibility company)`);
+  if (ok.skill.visibility === "private") c.out.line(`Share it: shareskill share ${ok.skill.id} --email someone@company.com  (or --visibility company)`);
   c.out.data(ok);
 }
 

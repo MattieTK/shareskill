@@ -87,13 +87,13 @@ function navLink(href: string, label: string, screen: Screen, active: Screen | n
 function header(nav: Nav | null): SafeHtml {
 	if (!nav) {
 		return html`<header class="top"><div class="top-in">
-<a class="brand" href="/">${LOGO}skillshare</a>
+<a class="brand" href="/">${LOGO}shareskill</a>
 <div class="who"><a class="button" href="/login?return_to=/">Sign in</a></div>
 </div></header>`;
 	}
 	const name = nav.user.displayName ? `${nav.user.displayName} (${nav.user.email})` : nav.user.email;
 	return html`<header class="top"><div class="top-in">
-<a class="brand" href="/">${LOGO}skillshare</a>
+<a class="brand" href="/">${LOGO}shareskill</a>
 <nav class="nav" aria-label="Main">
 ${navLink("/", "Get started", "home", nav.active)}
 ${navLink("/account", "Account", "account", nav.active)}
@@ -130,7 +130,7 @@ export function scriptTag(text: string): SafeHtml {
 
 export async function shellResponse(options: ShellOptions): Promise<Response> {
 	const scripts = options.scripts ?? [];
-	const title = options.title === "skillshare" ? options.title : `${options.title} · skillshare`;
+	const title = options.title === "shareskill" ? options.title : `${options.title} · shareskill`;
 	const document = html`<!doctype html>
 <html lang="en">
 <head>

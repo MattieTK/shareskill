@@ -109,8 +109,8 @@ export function errorResult(code: string, message: string): ToolResultLike {
 
 export const CONFIRMATION = {
 	confirmation_id: "cid-123",
-	url: "https://skillshare.example.com/confirm/tok",
-	message: "Delete @ana/deploy from skillshare. Copies already installed on people's machines are not removed.",
+	url: "https://shareskill.example.com/confirm/tok",
+	message: "Delete @ana/deploy from shareskill. Copies already installed on people's machines are not removed.",
 };
 
 export function confirmationResult(): ToolResultLike {

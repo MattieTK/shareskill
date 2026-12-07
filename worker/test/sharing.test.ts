@@ -145,7 +145,7 @@ describe("invites", () => {
 		const email = sent[0]!;
 		expect(email.to).toBe(newcomer);
 		expect(email.from.email).toBe(env.INVITE_FROM);
-		expect(email.subject).toContain(`Jane Sharer (${owner.email}) shared the skill ${skill.id} with you on skillshare`);
+		expect(email.subject).toContain(`Jane Sharer (${owner.email}) shared the skill ${skill.id} with you on shareskill`);
 		expect(email.text).toContain("http://localhost/");
 		expect(email.html).toContain(skill.id);
 		expect(email.text).not.toContain("Test skill"); // no description / content

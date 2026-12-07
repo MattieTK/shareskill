@@ -24,7 +24,7 @@ export async function ensureDir(path: string, mode = 0o755): Promise<void> {
   await mkdir(path, { recursive: true, mode });
 }
 
-/** mkdir -p and force the final directory's mode (for ~/.skillshare: 0700). */
+/** mkdir -p and force the final directory's mode (for ~/.shareskill: 0700). */
 export async function ensurePrivateDir(path: string): Promise<void> {
   await mkdir(path, { recursive: true, mode: 0o700 });
   try {

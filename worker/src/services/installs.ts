@@ -1,4 +1,4 @@
-import type { Client, RecordInstallResponse, SkillStats, SkillStatsListResponse } from "@skillshare/core/api";
+import type { Client, RecordInstallResponse, SkillStats, SkillStatsListResponse } from "@shareskill/core/api";
 import { auditStatement } from "../audit.ts";
 import type { AppContext } from "../context.ts";
 import { all, batch, first, nowIso, run, stmt, type InstallRow, type SkillRow } from "../db.ts";
@@ -50,7 +50,7 @@ export async function recordInstall(ctx: AppContext, input: { id: string; versio
 	return { ok: true };
 }
 
-/** `SkillStats` from @skillshare/core/api, with the MCP usage fields the Worker always sets. */
+/** `SkillStats` from @shareskill/core/api, with the MCP usage fields the Worker always sets. */
 export type SkillStatsResult = SkillStats & Required<Pick<SkillStats, "mcp_users" | "mcp_users_by_version">>;
 
 async function statsFor(ctx: AppContext, skills: SkillRow[]): Promise<SkillStatsResult[]> {

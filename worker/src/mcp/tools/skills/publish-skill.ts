@@ -1,4 +1,4 @@
-import { FinalizeUploadRequestSchema, InlineFileSchema, isConfirmationRequired } from "@skillshare/core/api";
+import { FinalizeUploadRequestSchema, InlineFileSchema, isConfirmationRequired } from "@shareskill/core/api";
 import { z } from "zod";
 import { AppError } from "../../../errors.ts";
 import { beginUpload, MAX_INLINE_BYTES, publishInline, type PublishResult } from "../../../services/publish.ts";

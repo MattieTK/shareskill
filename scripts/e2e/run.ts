@@ -17,10 +17,10 @@ const only = process.argv.find((arg) => arg.startsWith("--only="))?.slice("--onl
 
 async function main(): Promise<number> {
   const root = await makeRoot();
-  console.log(`skillshare e2e: working directory ${root}`);
+  console.log(`shareskill e2e: working directory ${root}`);
 
   console.log("Building the CLI…");
-  const build = await run("pnpm", ["--filter", "@skillshare/cli", "build"], { cwd: REPO });
+  const build = await run("pnpm", ["--filter", "@shareskill/cli", "build"], { cwd: REPO });
   if (build.code !== 0) throw new Error(`CLI build failed:\n${build.stdout}\n${build.stderr}`);
   console.log(`  ${CLI_BIN}`);
 

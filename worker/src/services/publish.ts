@@ -8,7 +8,7 @@ import {
 	validateFiles,
 	type BundleValidationResult,
 	type ExtraSecretPattern,
-} from "@skillshare/core";
+} from "@shareskill/core";
 import type {
 	ConfirmationRequired,
 	CreateUploadRequest,
@@ -18,7 +18,7 @@ import type {
 	PublishSuccess,
 	ValidationIssue,
 	Visibility,
-} from "@skillshare/core/api";
+} from "@shareskill/core/api";
 import { auditStatement } from "../audit.ts";
 import type { AppContext } from "../context.ts";
 import { all, batch, first, newId, nowIso, stmt, type SkillRow } from "../db.ts";
@@ -90,7 +90,7 @@ export interface PublishOptions {
 	elicit?: (message: string) => Promise<ConfirmOutcome>;
 }
 
-/** `PublishSuccess` from @skillshare/core/api (its optional `message` carries notes such as "published as private"). */
+/** `PublishSuccess` from @shareskill/core/api (its optional `message` carries notes such as "published as private"). */
 export type PublishSuccessResult = PublishSuccess;
 export type PublishResult = PublishSuccessResult | PublishFindings | ConfirmationRequired;
 
@@ -290,7 +290,7 @@ async function publishValidated(
 				...blocked,
 				message:
 					`Publishing ${skillId} is blocked: the secret scan found ${ids.length} possible secret(s). Remove them (or mark a false positive with a ` +
-					"`skillshare:allow-secret` comment on that line) and publish again, or, only if the user explicitly agrees they are not secrets, " +
+					"`shareskill:allow-secret` comment on that line) and publish again, or, only if the user explicitly agrees they are not secrets, " +
 					"re-publish with acknowledge_findings set to every finding id (this asks the user to confirm).",
 			};
 		}
@@ -469,10 +469,10 @@ async function storeVersion(
 	if (creating && options.visibility === "company") {
 		notes.push(
 			`${skillId} was published as private. To share it with the whole company, use share_skill with visibility "company" ` +
-				`(CLI: skillshare share ${skillId} --visibility company); the user confirms that step.`,
+				`(CLI: shareskill share ${skillId} --visibility company); the user confirms that step.`,
 		);
 	} else if (!creating && options.visibility && options.visibility !== row.visibility) {
-		notes.push(`visibility is only applied when a skill is created; ${skillId} stays ${row.visibility}. Use share_skill (CLI: skillshare share) to change it.`);
+		notes.push(`visibility is only applied when a skill is created; ${skillId} stays ${row.visibility}. Use share_skill (CLI: shareskill share) to change it.`);
 	}
 	if (notes.length) result.message = notes.join(" ");
 	return result;

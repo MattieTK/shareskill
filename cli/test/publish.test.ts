@@ -21,7 +21,7 @@ async function setup() {
 describe("publish", () => {
   it("reads the folder, skipping .git, node_modules, .DS_Store and the marker", async () => {
     const ctx = await makeCtx();
-    const dir = await writeSkill(ctx.cwd, "reader", { "scripts/run.sh": "#!/bin/sh\necho hi\n", ".git/HEAD": "x", "node_modules/a/index.js": "x", ".DS_Store": "x", ".skillshare.json": "{}" });
+    const dir = await writeSkill(ctx.cwd, "reader", { "scripts/run.sh": "#!/bin/sh\necho hi\n", ".git/HEAD": "x", "node_modules/a/index.js": "x", ".DS_Store": "x", ".shareskill.json": "{}" });
     const { chmod } = await import("node:fs/promises");
     await chmod(join(dir, "scripts/run.sh"), 0o755);
     const { files, skipped } = await readSkillDir(dir);
@@ -29,7 +29,7 @@ describe("publish", () => {
       ["SKILL.md", false],
       ["scripts/run.sh", true],
     ]);
-    expect(skipped.sort()).toEqual([".DS_Store", ".git", ".skillshare.json", "node_modules"]);
+    expect(skipped.sort()).toEqual([".DS_Store", ".git", ".shareskill.json", "node_modules"]);
   });
 
   it("publishes a clean skill: upload, PUT, finalize", async () => {

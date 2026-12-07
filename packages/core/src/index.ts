@@ -1,6 +1,6 @@
 /**
- * @skillshare/core — shared, platform-neutral logic (Workers + Node 22+).
- * API wire types live in `@skillshare/core/api`.
+ * @shareskill/core — shared, platform-neutral logic (Workers + Node 22+).
+ * API wire types live in `@shareskill/core/api`.
  */
 export type { ValidationIssue, ValidationReport } from "./types.ts";
 export * from "./bundle/index.ts";

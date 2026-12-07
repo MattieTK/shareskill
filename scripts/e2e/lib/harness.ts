@@ -4,7 +4,7 @@
  * (cookie jar + the dev sign-in and confirmation forms) and isolated CLI users.
  *
  * Nothing here touches your real home directory: every CLI process gets a
- * fresh HOME and SKILLSHARE_HOME under the run's temporary directory, and an
+ * fresh HOME and SHARESKILL_HOME under the run's temporary directory, and an
  * environment built from scratch (so CLAUDE_CONFIG_DIR, CODEX_HOME,
  * XDG_CONFIG_HOME, ... from your shell can't leak in).
  */
@@ -19,7 +19,7 @@ import { fileURLToPath } from "node:url";
 
 export const REPO = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
 export const WORKER_DIR = join(REPO, "worker");
-export const CLI_BIN = join(REPO, "cli/dist/skillshare.mjs");
+export const CLI_BIN = join(REPO, "cli/dist/shareskill.mjs");
 /** The fixed local D1 id from worker/cloudflare.config.ts (dev/test mode). */
 const LOCAL_D1_ID = "00000000-0000-4000-8000-000000000001";
 /** The e2e company domain (overrides COMPANY_DOMAINS for this run only). */
@@ -161,7 +161,7 @@ async function freePort(): Promise<number> {
 }
 
 export async function makeRoot(): Promise<string> {
-  return mkdtemp(join(tmpdir(), "skillshare-e2e-"));
+  return mkdtemp(join(tmpdir(), "shareskill-e2e-"));
 }
 
 // ---------------------------------------------------------------------------
@@ -218,13 +218,13 @@ export async function startWorker(root: string): Promise<WorkerHandle> {
     cwd: WORKER_DIR,
     env: {
       ...process.env,
-      SKILLSHARE_DEV_STATE_DIR: stateDir,
-      SKILLSHARE_DEV_VARS_DIR: varsDir,
+      SHARESKILL_DEV_STATE_DIR: stateDir,
+      SHARESKILL_DEV_VARS_DIR: varsDir,
       // Text vars can't come from .dev.vars (it only supplies secrets); see worker/cloudflare.config.ts.
-      SKILLSHARE_DEV_COMPANY_DOMAINS: DOMAIN,
-      SKILLSHARE_DEV_ADMIN_EMAILS: "",
-      SKILLSHARE_DEV_PUBLIC_URL: origin,
-      SKILLSHARE_DEV_AUTH_MODE: "dev",
+      SHARESKILL_DEV_COMPANY_DOMAINS: DOMAIN,
+      SHARESKILL_DEV_ADMIN_EMAILS: "",
+      SHARESKILL_DEV_PUBLIC_URL: origin,
+      SHARESKILL_DEV_AUTH_MODE: "dev",
       BROWSER: "none",
     },
     stdio: ["ignore", "pipe", "pipe"],
@@ -330,7 +330,7 @@ export class Browser {
       body: new URLSearchParams({ return_to: "/", email }),
     });
     assert(res.status === 302 || res.status === 303, `POST /login returned ${res.status}`, pageText(await res.text()));
-    assert([...this.cookies.keys()].some((k) => k.includes("skillshare-session")), "no session cookie after /login");
+    assert([...this.cookies.keys()].some((k) => k.includes("shareskill-session")), "no session cookie after /login");
   }
 
   /** Opens a /confirm/<token> page (must be signed in) and presses Confirm or Cancel. Returns the result page text. */
@@ -354,7 +354,7 @@ export class Browser {
    * A full OAuth sign-in like an MCP client does it: dynamic client
    * registration, authorization code + PKCE through the dev consent page, token.
    */
-  async oauthToken(email: string, clientName = "skillshare e2e MCP client"): Promise<{ access_token: string; refresh_token?: string }> {
+  async oauthToken(email: string, clientName = "shareskill e2e MCP client"): Promise<{ access_token: string; refresh_token?: string }> {
     const meta = (await (await fetch(`${this.origin}/.well-known/oauth-authorization-server`)).json()) as {
       authorization_endpoint: string;
       token_endpoint: string;
@@ -392,15 +392,15 @@ export class Browser {
 // CLI users
 
 /** The client env vars that would move skill directories; never passed to the CLI. */
-const LEAKY_ENV = /^(CLAUDE_CONFIG_DIR|CODEX_HOME|XDG_.*|PI_CODING_AGENT_DIR|OPENCODE_.*|SKILLSHARE_.*)$/;
+const LEAKY_ENV = /^(CLAUDE_CONFIG_DIR|CODEX_HOME|XDG_.*|PI_CODING_AGENT_DIR|OPENCODE_.*|SHARESKILL_.*)$/;
 
-/** One person running the built CLI with their own fake HOME and SKILLSHARE_HOME. */
+/** One person running the built CLI with their own fake HOME and SHARESKILL_HOME. */
 export class CliUser {
   readonly name: string;
   readonly email: string;
   readonly origin: string;
   readonly home: string;
-  readonly skillshareHome: string;
+  readonly shareskillHome: string;
   readonly browser: Browser;
 
   constructor(name: string, email: string, root: string, origin: string) {
@@ -408,23 +408,23 @@ export class CliUser {
     this.email = email;
     this.origin = origin;
     this.home = join(root, `home-${name}`);
-    this.skillshareHome = join(root, `skillshare-${name}`);
+    this.shareskillHome = join(root, `shareskill-${name}`);
     this.browser = new Browser(origin);
   }
 
-  /** A from-scratch environment: PATH (for node), the fake HOME, SKILLSHARE_HOME and no-browser. */
+  /** A from-scratch environment: PATH (for node), the fake HOME, SHARESKILL_HOME and no-browser. */
   env(): NodeJS.ProcessEnv {
     const env: NodeJS.ProcessEnv = {
       PATH: process.env.PATH,
       HOME: this.home,
-      SKILLSHARE_HOME: this.skillshareHome,
-      SKILLSHARE_NO_BROWSER: "1",
+      SHARESKILL_HOME: this.shareskillHome,
+      SHARESKILL_NO_BROWSER: "1",
       TMPDIR: process.env.TMPDIR,
       LANG: "C.UTF-8",
       NO_COLOR: "1",
     };
     for (const key of Object.keys(env)) if (env[key] === undefined) delete env[key];
-    for (const key of Object.keys(env)) if (LEAKY_ENV.test(key) && key !== "SKILLSHARE_HOME" && key !== "SKILLSHARE_NO_BROWSER") delete env[key];
+    for (const key of Object.keys(env)) if (LEAKY_ENV.test(key) && key !== "SHARESKILL_HOME" && key !== "SHARESKILL_NO_BROWSER") delete env[key];
     return env;
   }
 
@@ -432,7 +432,7 @@ export class CliUser {
     await mkdir(this.home, { recursive: true });
   }
 
-  /** Runs `skillshare <args>`; with `json`, adds --json and parses stdout. */
+  /** Runs `shareskill <args>`; with `json`, adds --json and parses stdout. */
   async cli(args: string[], opts: { json?: boolean; cwd?: string } = {}): Promise<RunResult & { json?: any }> {
     const res = await run(process.execPath, [CLI_BIN, ...args, ...(opts.json ? ["--json"] : [])], { env: this.env(), cwd: opts.cwd ?? this.home });
     if (!opts.json) return res;
@@ -440,7 +440,7 @@ export class CliUser {
     try {
       json = res.stdout.trim() ? JSON.parse(res.stdout) : undefined;
     } catch {
-      throw new Error(`skillshare ${args.join(" ")} --json printed non-JSON:\n${res.stdout}\n${res.stderr}`);
+      throw new Error(`shareskill ${args.join(" ")} --json printed non-JSON:\n${res.stdout}\n${res.stderr}`);
     }
     return { ...res, json };
   }
@@ -448,7 +448,7 @@ export class CliUser {
   /** Like `cli` but asserts exit code 0. */
   async ok(args: string[], opts: { json?: boolean; cwd?: string } = {}): Promise<RunResult & { json?: any }> {
     const res = await this.cli(args, opts);
-    assert(res.code === 0, `skillshare ${args.join(" ")} exited ${res.code}`, `${res.stdout}\n${res.stderr}`);
+    assert(res.code === 0, `shareskill ${args.join(" ")} exited ${res.code}`, `${res.stdout}\n${res.stderr}`);
     return res;
   }
 
@@ -485,7 +485,7 @@ export class CliUser {
     const done = new Promise<RunResult>((res) => {
       child.on("close", (code) => {
         clearTimeout(timer);
-        rejectUrl(new Error(`skillshare ${args.join(" ")} exited (${code}) before printing a URL:\n${stdout}\n${stderr}`));
+        rejectUrl(new Error(`shareskill ${args.join(" ")} exited (${code}) before printing a URL:\n${stdout}\n${stderr}`));
         res({ code: code ?? 1, stdout, stderr });
       });
     });
@@ -493,7 +493,7 @@ export class CliUser {
   }
 
   /**
-   * `skillshare login --no-browser`, with the browser step scripted: read the
+   * `shareskill login --no-browser`, with the browser step scripted: read the
    * authorize URL the CLI prints, submit the dev consent form as this user,
    * then follow the redirect to the CLI's loopback callback.
    */
@@ -504,7 +504,7 @@ export class CliUser {
     const callback = await fetch(back);
     assert(callback.ok, `CLI callback returned ${callback.status}`);
     const res = await done;
-    assert(res.code === 0, `skillshare login exited ${res.code}`, `${res.stdout}\n${res.stderr}`);
+    assert(res.code === 0, `shareskill login exited ${res.code}`, `${res.stdout}\n${res.stderr}`);
     assert(res.stdout.includes(`as ${this.email}`), "login did not report the signed-in user", res.stdout);
   }
 }

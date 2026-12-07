@@ -1,4 +1,4 @@
-import { buildManifest, packBundle, sha256Hex, validateBundle, type BundleInputFile } from "@skillshare/core";
+import { buildManifest, packBundle, sha256Hex, validateBundle, type BundleInputFile } from "@shareskill/core";
 import { createHash, randomBytes } from "node:crypto";
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import type { AddressInfo } from "node:net";

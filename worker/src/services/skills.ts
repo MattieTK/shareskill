@@ -1,4 +1,4 @@
-import { allowedToolsString, formatSkillId, STORED_BUNDLE_READ_LIMITS, unpackBundle, type BundleFile } from "@skillshare/core";
+import { allowedToolsString, formatSkillId, STORED_BUNDLE_READ_LIMITS, unpackBundle, type BundleFile } from "@shareskill/core";
 import type {
 	Access,
 	DownloadResponse,
@@ -9,7 +9,7 @@ import type {
 	SkillSummary,
 	UserRef,
 	VersionInfo,
-} from "@skillshare/core/api";
+} from "@shareskill/core/api";
 import type { AppContext } from "../context.ts";
 import { all, first, VISIBLE_TO_VIEWER, type SkillRow, type SkillVersionRow, type SqlValue } from "../db.ts";
 import { AppError } from "../errors.ts";

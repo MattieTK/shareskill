@@ -1,6 +1,6 @@
 /**
  * REST contract test: drives every /api/v1 endpoint the CLI calls through the
- * real Worker and parses each response with the @skillshare/core/api schema the
+ * real Worker and parses each response with the @shareskill/core/api schema the
  * CLI uses (the CLI fails with `bad_response` on any mismatch). It also checks
  * the HTTP status codes the CLI relies on (201 publish/upload, 202
  * confirmation_required, 200 cancelled).
@@ -28,7 +28,7 @@ import {
 	isConfirmationRequired,
 	isPublishFindings,
 	type ConfirmationRequired,
-} from "@skillshare/core/api";
+} from "@shareskill/core/api";
 import { describe, expect, it } from "vitest";
 import type { z } from "zod";
 import { apiFetch } from "./helpers.ts";

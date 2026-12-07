@@ -6,7 +6,7 @@ import {
 	SkillPathParamsSchema,
 	TransferRequestSchema,
 	UnshareRequestSchema,
-} from "@skillshare/core/api";
+} from "@shareskill/core/api";
 import { Hono, type Context } from "hono";
 import { getConfirmationStatus } from "../../services/confirmations.ts";
 import { deleteSkill } from "../../services/deletion.ts";

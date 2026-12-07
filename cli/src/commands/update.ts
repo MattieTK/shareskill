@@ -1,4 +1,4 @@
-import { CheckUpdatesResponseSchema, type UpdateInfo } from "@skillshare/core/api";
+import { CheckUpdatesResponseSchema, type UpdateInfo } from "@shareskill/core/api";
 import { Api } from "../api.ts";
 import { loadConfig } from "../config.ts";
 import { confirmPrompt, type Ctx } from "../context.ts";
@@ -38,7 +38,7 @@ export async function update(c: Cmd): Promise<number> {
   if (id && all) throw usageError("Pass a skill id or --all, not both.");
   const client = await api(c);
   const lock = await readLockfile(c.ctx);
-  if (id && !lock.skills[id]) throw new CliError("not_installed", `${id} is not installed.`, { hint: `Install it with \`skillshare install ${id}\`.` });
+  if (id && !lock.skills[id]) throw new CliError("not_installed", `${id} is not installed.`, { hint: `Install it with \`shareskill install ${id}\`.` });
   const updates = await checkUpdates(client, lock, id ? [id] : undefined);
 
   if (check || (!id && !all)) {
@@ -49,7 +49,7 @@ export async function update(c: Cmd): Promise<number> {
     }
     for (const u of updates) describeUpdate(c.out, u, lock.skills[u.id]?.autoUpdate ?? false);
     c.out.line();
-    c.out.line(`${plural(updates.length, "update")} available. Apply with \`skillshare update <id>\` or \`skillshare update --all\`.`);
+    c.out.line(`${plural(updates.length, "update")} available. Apply with \`shareskill update <id>\` or \`shareskill update --all\`.`);
     return EXIT.OK;
   }
 
@@ -89,14 +89,14 @@ export async function update(c: Cmd): Promise<number> {
 export async function autoUpdate(c: Cmd): Promise<void> {
   const id = skillIdArg(c);
   const mode = c.positionals[1]?.toLowerCase();
-  if (mode !== "on" && mode !== "off") throw usageError("Usage: skillshare auto-update <id> on|off");
+  if (mode !== "on" && mode !== "off") throw usageError("Usage: shareskill auto-update <id> on|off");
   await withLockfile(c.ctx, async (lock, save) => {
     const entry = lock.skills[id.id];
-    if (!entry) throw new CliError("not_installed", `${id.id} is not installed.`, { hint: "`skillshare list` shows installed skills." });
+    if (!entry) throw new CliError("not_installed", `${id.id} is not installed.`, { hint: "`shareskill list` shows installed skills." });
     entry.autoUpdate = mode === "on";
     await save();
   });
-  c.out.line(mode === "on" ? `Auto-update on for ${id.id}: \`skillshare sync\` will apply new versions.` : `Auto-update off for ${id.id}.`);
+  c.out.line(mode === "on" ? `Auto-update on for ${id.id}: \`shareskill sync\` will apply new versions.` : `Auto-update off for ${id.id}.`);
   c.out.data({ id: id.id, auto_update: mode === "on" });
 }
 
@@ -163,9 +163,9 @@ export async function sync(c: Cmd): Promise<number> {
   }
   const parts: string[] = [];
   if (result.updated.length) parts.push(`updated ${result.updated.map((u) => `${u.id} to v${u.version}`).join(", ")}`);
-  if (result.available.length) parts.push(`${plural(result.available.length, "update")} available (run \`skillshare update --check\`)`);
+  if (result.available.length) parts.push(`${plural(result.available.length, "update")} available (run \`shareskill update --check\`)`);
   if (parts.length === 0) return EXIT.OK;
-  const line = `skillshare: ${parts.join("; ")}`;
+  const line = `shareskill: ${parts.join("; ")}`;
   if (hook === "claude-code") {
     // JSON hook output: the line goes into context, and reloadSkills makes
     // skills updated by this hook visible in the session that is starting.

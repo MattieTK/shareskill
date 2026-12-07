@@ -1,4 +1,4 @@
-import { type Cancelled, type ConfirmationRequired, ConfirmationStatusResponseSchema, isCancelled, isConfirmationRequired } from "@skillshare/core/api";
+import { type Cancelled, type ConfirmationRequired, ConfirmationStatusResponseSchema, isCancelled, isConfirmationRequired } from "@shareskill/core/api";
 import type { Api } from "./api.ts";
 import { CliError, EXIT } from "./errors.ts";
 import type { Output } from "./output.ts";

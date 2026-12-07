@@ -13,18 +13,18 @@ async function authorizeParams(origin = "http://localhost") {
 
 describe("dev auth safety rails", () => {
 	it("refuses a non-local host", async () => {
-		const url = await authorizeParams("https://skillshare.example.com");
+		const url = await authorizeParams("https://shareskill.example.com");
 		const response = await fetchWith({}, url);
 		expect(response.status).toBe(403);
 		expect(await response.text()).toContain("Dev sign-in only runs on localhost");
 
-		const login = await fetchWith({}, "https://skillshare.example.com/login");
+		const login = await fetchWith({}, "https://shareskill.example.com/login");
 		expect(login.status).toBe(403);
 	});
 
 	it("allows localhost, 127.0.0.1 and *.ts.net hosts", () => {
 		for (const host of ["localhost", "127.0.0.1", "[::1]", "devbox.tail1234.ts.net"]) expect(isDevHost(host)).toBe(true);
-		for (const host of ["skillshare.example.com", "ts.net.example.com", "localhost.example.com"]) expect(isDevHost(host)).toBe(false);
+		for (const host of ["shareskill.example.com", "ts.net.example.com", "localhost.example.com"]) expect(isDevHost(host)).toBe(false);
 	});
 
 	it("refuses without DEV_AUTH_ACK", async () => {
@@ -34,7 +34,7 @@ describe("dev auth safety rails", () => {
 	});
 
 	it("refuses when PUBLIC_URL is not local", () => {
-		const state = devAuthState({ ...env, PUBLIC_URL: "https://skillshare.example.com" } as Env, new Request("http://localhost/authorize"));
+		const state = devAuthState({ ...env, PUBLIC_URL: "https://shareskill.example.com" } as Env, new Request("http://localhost/authorize"));
 		expect(state).toMatchObject({ mode: "dev", allowed: false });
 	});
 
@@ -75,7 +75,7 @@ describe("browser session", () => {
 		expect(response.status).toBe(302);
 		expect(response.headers.get("Location")).toBe("/admin");
 		jar.store(response);
-		const setCookie = response.headers.getSetCookie().find((cookie) => cookie.startsWith("__Host-skillshare-session="))!;
+		const setCookie = response.headers.getSetCookie().find((cookie) => cookie.startsWith("__Host-shareskill-session="))!;
 		expect(setCookie).toMatch(/HttpOnly/);
 		expect(setCookie).toMatch(/Secure/);
 		expect(setCookie).toMatch(/SameSite=Lax/);
@@ -94,7 +94,7 @@ describe("browser session", () => {
 		expect(auth.response.status).toBe(302);
 		expect(auth.response.headers.get("Location")).toBe("http://localhost/login?return_to=%2Fconfirm%2Fabc%3Fx%3D1");
 
-		const tampered = await requireBrowserUser(new Request("http://localhost/admin", { headers: { Cookie: "__Host-skillshare-session=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA" } }), env);
+		const tampered = await requireBrowserUser(new Request("http://localhost/admin", { headers: { Cookie: "__Host-shareskill-session=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA" } }), env);
 		expect(tampered.ok).toBe(false);
 
 		const post = await requireBrowserUser(new Request("http://localhost/confirm/abc", { method: "POST" }), env);

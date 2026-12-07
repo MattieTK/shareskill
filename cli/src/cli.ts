@@ -1,4 +1,4 @@
-// Executable entry point (bundled to dist/skillshare.mjs).
+// Executable entry point (bundled to dist/shareskill.mjs).
 import { realContext } from "./context.ts";
 import { run } from "./main.ts";
 

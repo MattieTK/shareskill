@@ -6,8 +6,8 @@ import { CliError } from "./errors.ts";
 import { atomicWriteFile, pathExists } from "./fsutil.ts";
 
 /**
- * Session-start wiring for `skillshare sync`, per client. Every change is
- * idempotent, touches only entries/files skillshare owns, and preserves the
+ * Session-start wiring for `shareskill sync`, per client. Every change is
+ * idempotent, touches only entries/files shareskill owns, and preserves the
  * rest of the user's settings.
  */
 
@@ -23,7 +23,7 @@ export interface HookChange {
 
 /** Marker identifying our hook commands: `… sync --hook <client>`. */
 const OUR_COMMAND = /\bsync --hook\b/;
-const FILE_MARKER = "skillshare:managed-hook";
+const FILE_MARKER = "shareskill:managed-hook";
 
 export interface HookInvocation {
   /** Program and args (for plugin files that exec without a shell). */
@@ -35,12 +35,12 @@ export interface HookInvocation {
 
 const shellQuote = (s: string) => (/^[\w@%+=:,./-]+$/.test(s) ? s : `'${s.replace(/'/g, `'\\''`)}'`);
 
-/** `skillshare sync --hook <client>`, or `node /path/to/skillshare.mjs …` when `skillshare` isn't on PATH. */
+/** `shareskill sync --hook <client>`, or `node /path/to/shareskill.mjs …` when `shareskill` isn't on PATH. */
 export async function hookInvocation(ctx: Ctx, client: string): Promise<HookInvocation> {
   const args = ["sync", "--hook", client];
-  const onPath = await which(ctx, "skillshare");
+  const onPath = await which(ctx, "shareskill");
   if (onPath || !ctx.scriptPath || !/\.(m?js|cjs)$/.test(ctx.scriptPath)) {
-    return { program: "skillshare", args, shell: ["skillshare", ...args].join(" ") };
+    return { program: "shareskill", args, shell: ["shareskill", ...args].join(" ") };
   }
   const program = process.execPath;
   const full = [ctx.scriptPath, ...args];
@@ -77,7 +77,7 @@ async function readJsonObject(file: string): Promise<Record<string, unknown> | u
   try {
     value = JSON.parse(text);
   } catch {
-    throw new CliError("hook_settings_invalid", `${file} is not valid JSON; not modifying it.`, { hint: "Fix the file (or add the hook by hand: see `skillshare hooks --help`)." });
+    throw new CliError("hook_settings_invalid", `${file} is not valid JSON; not modifying it.`, { hint: "Fix the file (or add the hook by hand: see `shareskill hooks --help`)." });
   }
   if (typeof value !== "object" || value === null || Array.isArray(value)) {
     throw new CliError("hook_settings_invalid", `${file} is not a JSON object; not modifying it.`);
@@ -112,7 +112,7 @@ async function installJsonHook(client: string, file: string, command: string, ma
     if (ours.every((h) => h.command === command)) return { client, status: "unchanged", file, detail: `SessionStart hook already present in ${file}` };
     for (const h of ours) h.command = command;
     await atomicWriteFile(file, `${JSON.stringify(settings, null, 2)}\n`);
-    return { client, status: "updated", file, detail: `updated the skillshare SessionStart hook command in ${file} to: ${command}` };
+    return { client, status: "updated", file, detail: `updated the shareskill SessionStart hook command in ${file} to: ${command}` };
   }
   const group: MatcherGroup = { ...(matcher ? { matcher } : {}), hooks: [{ type: "command", command, timeout }] };
   groups.push(group);
@@ -128,7 +128,7 @@ async function installJsonHook(client: string, file: string, command: string, ma
 async function uninstallJsonHook(client: string, file: string): Promise<HookChange> {
   const settings = await readJsonObject(file);
   const groups = settings ? sessionStartGroups(settings, file, false) : undefined;
-  if (!settings || !groups) return { client, status: "absent", file, detail: `no skillshare hook in ${file}` };
+  if (!settings || !groups) return { client, status: "absent", file, detail: `no shareskill hook in ${file}` };
   let removed = 0;
   const kept: MatcherGroup[] = [];
   for (const g of groups) {
@@ -141,13 +141,13 @@ async function uninstallJsonHook(client: string, file: string): Promise<HookChan
     removed += before - g.hooks.length;
     if (g.hooks.length > 0 || before === 0) kept.push(g);
   }
-  if (removed === 0) return { client, status: "absent", file, detail: `no skillshare hook in ${file}` };
+  if (removed === 0) return { client, status: "absent", file, detail: `no shareskill hook in ${file}` };
   const hooks = settings.hooks as Record<string, unknown>;
   if (kept.length > 0) hooks.SessionStart = kept;
   else delete hooks.SessionStart;
   if (Object.keys(hooks).length === 0) delete settings.hooks;
   await atomicWriteFile(file, `${JSON.stringify(settings, null, 2)}\n`);
-  return { client, status: "removed", file, detail: `removed ${removed === 1 ? "the skillshare SessionStart hook" : `${removed} skillshare SessionStart hooks`} from ${file}` };
+  return { client, status: "removed", file, detail: `removed ${removed === 1 ? "the shareskill SessionStart hook" : `${removed} shareskill SessionStart hooks`} from ${file}` };
 }
 
 // ---------------------------------------------------------------------------
@@ -155,14 +155,14 @@ async function uninstallJsonHook(client: string, file: string): Promise<HookChan
 // ---------------------------------------------------------------------------
 
 export function opencodePluginSource(inv: HookInvocation): string {
-  return `// ${FILE_MARKER}: written by \`skillshare hooks install\`; remove with \`skillshare hooks uninstall --client opencode\`.
-// Runs \`skillshare sync\` once when OpenCode starts a session (OpenCode V1 plugin API).
+  return `// ${FILE_MARKER}: written by \`shareskill hooks install\`; remove with \`shareskill hooks uninstall --client opencode\`.
+// Runs \`shareskill sync\` once when OpenCode starts a session (OpenCode V1 plugin API).
 import { execFile } from "node:child_process";
 
 const PROGRAM = ${JSON.stringify(inv.program)};
 const ARGS = ${JSON.stringify(inv.args)};
 
-export const SkillshareSync = async () => {
+export const ShareskillSync = async () => {
   let ran = false;
   return {
     event: async ({ event }) => {
@@ -182,12 +182,12 @@ export const SkillshareSync = async () => {
 }
 
 export function piExtensionSource(inv: HookInvocation): string {
-  return `// ${FILE_MARKER}: written by \`skillshare hooks install\`; remove with \`skillshare hooks uninstall --client pi\`.
-// Runs \`skillshare sync\` when Pi starts a new session.
+  return `// ${FILE_MARKER}: written by \`shareskill hooks install\`; remove with \`shareskill hooks uninstall --client pi\`.
+// Runs \`shareskill sync\` when Pi starts a new session.
 const PROGRAM = ${JSON.stringify(inv.program)};
 const ARGS: string[] = ${JSON.stringify(inv.args)};
 
-export default function skillshareSync(pi: any) {
+export default function shareskillSync(pi: any) {
   pi.on("session_start", async (event: any, ctx: any) => {
     if (event?.reason && event.reason !== "startup") return;
     try {
@@ -210,7 +210,7 @@ async function installFileHook(client: string, file: string, source: string): Pr
     current = undefined;
   }
   if (current !== undefined && !current.includes(FILE_MARKER)) {
-    throw new CliError("hook_file_conflict", `${file} exists and was not written by skillshare; not touching it.`, { hint: "Move it away, or wire `skillshare sync` into it yourself." });
+    throw new CliError("hook_file_conflict", `${file} exists and was not written by shareskill; not touching it.`, { hint: "Move it away, or wire `shareskill sync` into it yourself." });
   }
   if (current === source) return { client, status: "unchanged", file, detail: `${file} already up to date` };
   await atomicWriteFile(file, source);
@@ -220,7 +220,7 @@ async function installFileHook(client: string, file: string, source: string): Pr
 async function uninstallFileHook(client: string, file: string): Promise<HookChange> {
   if (!(await pathExists(file))) return { client, status: "absent", file, detail: `${file} does not exist` };
   const current = await readFile(file, "utf8");
-  if (!current.includes(FILE_MARKER)) return { client, status: "absent", file, detail: `${file} was not written by skillshare; left alone` };
+  if (!current.includes(FILE_MARKER)) return { client, status: "absent", file, detail: `${file} was not written by shareskill; left alone` };
   await rm(file, { force: true });
   return { client, status: "removed", file, detail: `deleted ${file}` };
 }
@@ -261,7 +261,7 @@ export async function uninstallHook(_ctx: Ctx, client: ResolvedClient): Promise<
   }
 }
 
-/** Whether our hook is currently installed (for `skillshare clients`). */
+/** Whether our hook is currently installed (for `shareskill clients`). */
 export async function hookInstalled(client: ResolvedClient): Promise<boolean> {
   const hook = client.hook;
   try {

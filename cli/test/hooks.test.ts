@@ -27,7 +27,7 @@ describe("hooks", () => {
     expect(after.permissions).toEqual(original.permissions);
     expect(after.hooks.PreToolUse).toEqual(original.hooks.PreToolUse);
     expect(after.hooks.SessionStart[0]).toEqual(original.hooks.SessionStart[0]);
-    expect(after.hooks.SessionStart[1]).toEqual({ matcher: "startup", hooks: [{ type: "command", command: "skillshare sync --hook claude-code", timeout: 10 }] });
+    expect(after.hooks.SessionStart[1]).toEqual({ matcher: "startup", hooks: [{ type: "command", command: "shareskill sync --hook claude-code", timeout: 10 }] });
 
     const r2 = await cli(ctx, "hooks", "install", "--client", "claude-code", "--json");
     expect(r2.json.changes[0].status).toBe("unchanged");
@@ -63,7 +63,7 @@ describe("hooks", () => {
     const data = JSON.parse(await readFile(join(ctx.env.CODEX_HOME, "hooks.json"), "utf8"));
     expect(Object.keys(data)).toEqual(["description", "hooks"]);
     expect(data.hooks.Stop).toHaveLength(1);
-    expect(data.hooks.SessionStart[0].hooks[0]).toMatchObject({ type: "command", command: "skillshare sync --hook codex" });
+    expect(data.hooks.SessionStart[0].hooks[0]).toMatchObject({ type: "command", command: "shareskill sync --hook codex" });
     expect((await cli(ctx, "hooks", "install", "--client", "codex", "--json")).json.changes[0].status).toBe("unchanged");
   });
 
@@ -71,13 +71,13 @@ describe("hooks", () => {
     const ctx = await makeCtx();
     const r = await cli(ctx, "hooks", "install", "--client", "opencode", "--client", "pi", "--json");
     expect(r.json.changes.map((c: { status: string }) => c.status)).toEqual(["added", "added"]);
-    const plugin = join(ctx.home, ".config/opencode/plugins/skillshare-sync.js");
-    const ext = join(ctx.home, ".pi/agent/extensions/skillshare-sync.ts");
+    const plugin = join(ctx.home, ".config/opencode/plugins/shareskill-sync.js");
+    const ext = join(ctx.home, ".pi/agent/extensions/shareskill-sync.ts");
     expect(await readFile(plugin, "utf8")).toContain('"session.created"');
     expect(await readFile(ext, "utf8")).toContain('pi.on("session_start"');
     // the generated plugin is valid JS
     const mod = await import(plugin);
-    expect(typeof mod.SkillshareSync).toBe("function");
+    expect(typeof mod.ShareskillSync).toBe("function");
     const again = await cli(ctx, "hooks", "install", "--client", "opencode", "--client", "pi", "--json");
     expect(again.json.changes.map((c: { status: string }) => c.status)).toEqual(["unchanged", "unchanged"]);
     const un = await cli(ctx, "hooks", "uninstall", "--client", "opencode", "--client", "pi", "--json");
@@ -91,10 +91,10 @@ describe("hooks", () => {
     expect((await cli(ctx, "hooks", "uninstall", "--client", "pi", "--json")).json.changes[0].detail).toContain("left alone");
   });
 
-  it("uses node + script path when skillshare is not on PATH", async () => {
-    const ctx = await makeCtx({ scriptPath: "/opt/skillshare/dist/skillshare.mjs" });
+  it("uses node + script path when shareskill is not on PATH", async () => {
+    const ctx = await makeCtx({ scriptPath: "/opt/shareskill/dist/shareskill.mjs" });
     await cli(ctx, "hooks", "install", "--client", "claude-code");
     const data = JSON.parse(await readFile(join(ctx.home, ".claude/settings.json"), "utf8"));
-    expect(data.hooks.SessionStart[0].hooks[0].command).toBe(`${process.execPath} /opt/skillshare/dist/skillshare.mjs sync --hook claude-code`);
+    expect(data.hooks.SessionStart[0].hooks[0].command).toBe(`${process.execPath} /opt/shareskill/dist/shareskill.mjs sync --hook claude-code`);
   });
 });

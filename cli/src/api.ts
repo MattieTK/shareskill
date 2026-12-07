@@ -1,4 +1,4 @@
-import { ErrorBodySchema } from "@skillshare/core/api";
+import { ErrorBodySchema } from "@shareskill/core/api";
 import type { z } from "zod";
 import { type Auth, type Config, saveConfig } from "./config.ts";
 import type { Ctx } from "./context.ts";
@@ -27,7 +27,7 @@ export function networkError(server: string, error: unknown): CliError {
   const timedOut = error instanceof Error && (error.name === "TimeoutError" || error.name === "AbortError");
   return new CliError("network", timedOut ? `Timed out talking to ${server}.` : `Could not reach ${server}: ${cause}`, {
     exitCode: EXIT.NETWORK,
-    hint: "Check your network connection and the server URL (`skillshare whoami`).",
+    hint: "Check your network connection and the server URL (`shareskill whoami`).",
   });
 }
 
@@ -50,9 +50,9 @@ export class Api {
     this.opts = opts;
     const auth = config.auth;
     if (!auth || !config.server) {
-      throw new CliError("not_logged_in", "You are not logged in to a skillshare server.", {
+      throw new CliError("not_logged_in", "You are not logged in to a shareskill server.", {
         exitCode: EXIT.AUTH,
-        hint: "Run `skillshare login --server https://<your skillshare server>`.",
+        hint: "Run `shareskill login --server https://<your shareskill server>`.",
       });
     }
     this.server = config.server;
@@ -78,9 +78,9 @@ export class Api {
   }
 
   private sessionExpired(): CliError {
-    return new CliError("session_expired", "Your skillshare session has expired.", {
+    return new CliError("session_expired", "Your shareskill session has expired.", {
       exitCode: EXIT.AUTH,
-      hint: "Run `skillshare login` to sign in again.",
+      hint: "Run `shareskill login` to sign in again.",
     });
   }
 
@@ -131,7 +131,7 @@ export class Api {
       body = text ? JSON.parse(text) : {};
     } catch {
       throw new CliError("bad_response", `Unexpected non-JSON response from ${method} ${path} (HTTP ${res.status}).`, {
-        hint: "Is the server URL right? `skillshare whoami` shows it.",
+        hint: "Is the server URL right? `shareskill whoami` shows it.",
       });
     }
     if (!res.ok) throw apiError(res.status, body);
@@ -212,7 +212,7 @@ export class Api {
 
 const HINTS: Record<number, string> = {
   403: "You don't have permission for this (only the owner can change a skill).",
-  404: "Check the id with `skillshare search`; it may not exist or not be shared with you.",
+  404: "Check the id with `shareskill search`; it may not exist or not be shared with you.",
   429: "Rate limited; wait a bit and retry.",
 };
 

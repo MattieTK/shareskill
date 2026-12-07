@@ -35,7 +35,7 @@ async function browserSession(email: string): Promise<CookieJar> {
 	});
 	expect(response.status).toBe(302);
 	jar.store(response);
-	expect(jar.has("__Host-skillshare-session")).toBe(true);
+	expect(jar.has("__Host-shareskill-session")).toBe(true);
 	return jar;
 }
 

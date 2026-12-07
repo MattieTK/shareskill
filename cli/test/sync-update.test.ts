@@ -51,7 +51,7 @@ describe("update + sync", () => {
     expect(r.code).toBe(0);
     expect(r.stderr).toBe("");
     expect(r.stdout.trim().split("\n")).toHaveLength(1);
-    expect(r.stdout).toBe("skillshare: updated @bob/auto-one to v2; 1 update available (run `skillshare update --check`)\n");
+    expect(r.stdout).toBe("shareskill: updated @bob/auto-one to v2; 1 update available (run `shareskill update --check`)\n");
     expect(await readFile(join(ctx.home, ".pi/agent/skills/auto-one/a.md"), "utf8")).toBe("v2");
     expect(await readFile(join(ctx.home, ".pi/agent/skills/manual-one/a.md"), "utf8")).toBe("v1");
     const lock = await readLockfile(ctx);
@@ -94,8 +94,8 @@ describe("update + sync", () => {
     expect(await cli(ctx, "sync", "--bogus")).toMatchObject({ code: 0, stdout: "", stderr: "" });
     await saveConfig(ctx, loggedInConfig(server));
     const { writeFile, mkdir } = await import("node:fs/promises");
-    await mkdir(ctx.env.SKILLSHARE_HOME!, { recursive: true });
-    await writeFile(join(ctx.env.SKILLSHARE_HOME!, "skillshare.lock.json"), "{broken");
+    await mkdir(ctx.env.SHARESKILL_HOME!, { recursive: true });
+    await writeFile(join(ctx.env.SHARESKILL_HOME!, "shareskill.lock.json"), "{broken");
     expect(await cli(ctx, "sync")).toMatchObject({ code: 0, stdout: "", stderr: "" });
   });
 

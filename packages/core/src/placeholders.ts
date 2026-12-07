@@ -1,7 +1,7 @@
 /**
- * Server placeholders in text we ship (the skillshare skill,
- * `skills/skillshare/SKILL.md`, and the onboarding guides; docs/SPEC.md §15):
- *   {{ORIGIN}}   the skillshare origin, e.g. https://skillshare.example.com
+ * Server placeholders in text we ship (the shareskill skill,
+ * `skills/shareskill/SKILL.md`, and the onboarding guides; docs/SPEC.md §15):
+ *   {{ORIGIN}}   the shareskill origin, e.g. https://shareskill.example.com
  *   {{MCP_URL}}  {{ORIGIN}}/mcp
  *   {{HOST}}     the hostname of {{ORIGIN}}
  *

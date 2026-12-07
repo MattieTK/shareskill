@@ -1,4 +1,4 @@
-import { VersionNumberSchema } from "@skillshare/core/api";
+import { VersionNumberSchema } from "@shareskill/core/api";
 import { z } from "zod";
 import { CHAT_CONTENT_CAP_BYTES, getSkillTextFiles } from "../../../services/skills.ts";
 import { defineTool } from "../../tool.ts";

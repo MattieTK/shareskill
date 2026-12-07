@@ -1,9 +1,9 @@
 {
-  "name": "@skillshare/panel",
+  "name": "@shareskill/panel",
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "skillshare control panel: the MCP Apps View (docs/SPEC.md §14), built to one self-contained HTML file",
+  "description": "shareskill control panel: the MCP Apps View (docs/SPEC.md §14), built to one self-contained HTML file",
   "scripts": {
     "build": "vite build",
     "dev": "vite build --watch",

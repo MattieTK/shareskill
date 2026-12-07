@@ -1,13 +1,13 @@
 {
-	"name": "@skillshare/worker",
+	"name": "@shareskill/worker",
 	"private": true,
 	"type": "module",
 	"scripts": {
-		"dev": "pnpm --filter @skillshare/panel build && cf dev",
-		"build": "pnpm --filter @skillshare/panel build && cf build",
-		"deploy": "pnpm --filter @skillshare/panel build && cf deploy",
+		"dev": "pnpm --filter @shareskill/panel build && cf dev",
+		"build": "pnpm --filter @shareskill/panel build && cf build",
+		"deploy": "pnpm --filter @shareskill/panel build && cf deploy",
 		"typecheck": "cf workers types && tsc && tsc -p test",
-		"test": "pnpm --filter @skillshare/panel build && vitest run",
+		"test": "pnpm --filter @shareskill/panel build && vitest run",
 		"test:watch": "vitest",
 		"db:migrate:local": "cf d1 migrations apply 00000000-0000-4000-8000-000000000001 --local",
 		"db:migrate:remote": "cf d1 migrations apply"
@@ -25,7 +25,7 @@
 		"@cloudflare/workers-oauth-provider": "^1.4.0",
 		"@modelcontextprotocol/client": "2.4.0",
 		"@modelcontextprotocol/server": "2.4.0",
-		"@skillshare/core": "workspace:*",
+		"@shareskill/core": "workspace:*",
 		"hono": "^4.13.23",
 		"jose": "^6.3.0",
 		"zod": "^4.6.7"

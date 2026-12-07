@@ -343,7 +343,7 @@ const isBsdTar = /bsdtar/.test(tarFlavor);
 const hasGtar = which("gtar");
 
 describe.skipIf(!hasTar)(`system tar (${tarFlavor.split("\n")[0]})`, () => {
-  const root = mkdtempSync(join(tmpdir(), "skillshare-core-test-"));
+  const root = mkdtempSync(join(tmpdir(), "shareskill-core-test-"));
   afterAll(() => rmSync(root, { recursive: true, force: true }));
 
   const longDir = `references/${"deep-".repeat(25)}dir`;
@@ -399,7 +399,7 @@ describe.skipIf(!hasTar)(`system tar (${tarFlavor.split("\n")[0]})`, () => {
   it.skipIf(!isBsdTar)("skips macOS AppleDouble files produced from extended attributes", async () => {
     const dir = makeSkillDir("xattr-tar");
     try {
-      execFileSync("xattr", ["-w", "com.example.skillshare", "test", join(dir, "SKILL.md")]);
+      execFileSync("xattr", ["-w", "com.example.shareskill", "test", join(dir, "SKILL.md")]);
     } catch {
       return; // no xattr tool
     }

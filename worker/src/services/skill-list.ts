@@ -1,5 +1,5 @@
-import { formatSkillId } from "@skillshare/core";
-import type { SetSkillListedResponse } from "@skillshare/core/api";
+import { formatSkillId } from "@shareskill/core";
+import type { SetSkillListedResponse } from "@shareskill/core/api";
 import { auditStatement } from "../audit.ts";
 import type { AppContext } from "../context.ts";
 import { all, batch, first, nowIso, stmt, VISIBLE_TO_VIEWER, type SkillRow, type SkillVersionRow } from "../db.ts";

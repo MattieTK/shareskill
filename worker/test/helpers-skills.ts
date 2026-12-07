@@ -1,5 +1,5 @@
-import { gzip, packBundle, utf8Encode, writeTar, type BundleInputFile } from "@skillshare/core";
-import type { InlineFile } from "@skillshare/core/api";
+import { gzip, packBundle, utf8Encode, writeTar, type BundleInputFile } from "@shareskill/core";
+import type { InlineFile } from "@shareskill/core/api";
 import { env } from "cloudflare:workers";
 import { expect } from "vitest";
 import { createAppContext, userFromRow, type AppContext } from "../src/context.ts";

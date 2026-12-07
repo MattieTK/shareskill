@@ -37,8 +37,8 @@ describe("client paths", () => {
     expect(byId.pi!.userDir).toBe("/piagent/skills");
   });
 
-  it("honours SKILLSHARE_<CLIENT>_*_DIR env and config overrides (env wins)", async () => {
-    const ctx = await makeCtx({ envExtra: { SKILLSHARE_CODEX_USER_DIR: "~/my-codex-skills", SKILLSHARE_PI_PROJECT_DIR: "tools/pi-skills" } });
+  it("honours SHARESKILL_<CLIENT>_*_DIR env and config overrides (env wins)", async () => {
+    const ctx = await makeCtx({ envExtra: { SHARESKILL_CODEX_USER_DIR: "~/my-codex-skills", SHARESKILL_PI_PROJECT_DIR: "tools/pi-skills" } });
     const config = { clients: { codex: { userDir: "/ignored" }, opencode: { userDir: "~/oc", disabled: true }, "claude-code": { projectDir: "agents/claude" } } };
     const byId = Object.fromEntries((await resolveClients(ctx, config)).map((c) => [c.id, c]));
     expect(byId.codex!.userDir).toBe(join(ctx.home, "my-codex-skills"));

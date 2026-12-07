@@ -4,7 +4,7 @@ import type { ResourceDefinition } from "./index.ts";
 
 /**
  * The control panel View (docs/SPEC.md §14): one self-contained HTML file
- * built by the `@skillshare/panel` package (`pnpm --filter @skillshare/panel
+ * built by the `@shareskill/panel` package (`pnpm --filter @shareskill/panel
  * build` → panel/dist/control-panel.html) and inlined here at build time.
  *
  * CSP: no external domains at all. The View talks only to the host over
@@ -19,7 +19,7 @@ export const CONTROL_PANEL_UI_META = {
 
 export const controlPanelResource: ResourceDefinition = {
 	uri: CONTROL_PANEL_URI,
-	name: "skillshare control panel",
+	name: "shareskill control panel",
 	description: "Manage your skills, sharing, MCP skill list and transfers.",
 	mimeType: MCP_APP_MIME_TYPE,
 	meta: CONTROL_PANEL_UI_META,

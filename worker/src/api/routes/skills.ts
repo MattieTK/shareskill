@@ -9,7 +9,7 @@ import {
 	SetSkillListedRequestSchema,
 	SkillPathParamsSchema,
 	isConfirmationRequired,
-} from "@skillshare/core/api";
+} from "@shareskill/core/api";
 import type { Context } from "hono";
 import { Hono } from "hono";
 import { recordInstall, listSkillStats, skillStats } from "../../services/installs.ts";
@@ -59,7 +59,7 @@ skillsRoutes.put("/skills/:ns/:name/listed", async (c) => {
 	return c.json(await setSkillListed(c.var.ctx, { id, listed }));
 });
 
-/** Stats for every skill the caller owns (`skillshare stats` with no id). */
+/** Stats for every skill the caller owns (`shareskill stats` with no id). */
 skillsRoutes.get("/stats", async (c) => c.json(await listSkillStats(c.var.ctx)));
 
 skillsRoutes.post("/uploads", async (c) => {

@@ -118,7 +118,7 @@ describe("OAuth: dev login → code + PKCE → token → /api/v1/me", () => {
 		const clientId = await registerClient();
 		const { challenge } = await pkcePair();
 		const response = await devAuthorize("browser@example.com", { clientId, redirectUri: "http://127.0.0.1:7000/callback", challenge });
-		expect(response.headers.getSetCookie().some((cookie) => cookie.startsWith("__Host-skillshare-session="))).toBe(true);
+		expect(response.headers.getSetCookie().some((cookie) => cookie.startsWith("__Host-shareskill-session="))).toBe(true);
 	});
 
 	it("lets the user deny consent", async () => {

@@ -1,4 +1,4 @@
-import { sha256Hex } from "@skillshare/core";
+import { sha256Hex } from "@shareskill/core";
 import { env } from "cloudflare:workers";
 import { beforeAll, describe, expect, it } from "vitest";
 import { all, run } from "../src/db.ts";
@@ -264,7 +264,7 @@ describe("downloads", () => {
 		expect(steps).toContain("shasum -a 256 -c -");
 		expect(steps).toContain("sha256sum -c -");
 		expect(steps).toContain("tar -xzf");
-		expect(result.recommended).toMatch(/skillshare install @inst-owner\/installable --client codex/);
+		expect(result.recommended).toMatch(/shareskill install @inst-owner\/installable --client codex/);
 		expect(JSON.stringify(result)).not.toMatch(/\.claude|\.codex|~\//);
 
 		const stats = await jsonOf<{ total_installs: number; by_client: unknown[] }>(await apiFetch("/api/v1/skills/inst-owner/installable/stats", owner.token));

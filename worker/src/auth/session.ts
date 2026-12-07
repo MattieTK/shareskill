@@ -13,10 +13,10 @@ import { loadUser } from "./users.ts";
  * side effect of authorizing an MCP client or the CLI).
  */
 
-export const SESSION_COOKIE = "__Host-skillshare-session";
-export const LOGIN_COOKIE = "__Host-skillshare-login";
-const SESSION_PURPOSE = "skillshare/session/v1";
-const LOGIN_PURPOSE = "skillshare/login/v1";
+export const SESSION_COOKIE = "__Host-shareskill-session";
+export const LOGIN_COOKIE = "__Host-shareskill-login";
+const SESSION_PURPOSE = "shareskill/session/v1";
+const LOGIN_PURPOSE = "shareskill/login/v1";
 export const SESSION_TTL_SECONDS = 12 * 60 * 60;
 export const LOGIN_TTL_SECONDS = 10 * 60;
 

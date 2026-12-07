@@ -35,7 +35,7 @@ const COMMANDS: Record<string, Command> = {
     options: { ...CLIENT_OPTS, version: { type: "string" }, as: { type: "string" }, "auto-update": { type: "boolean" }, yes: { type: "boolean", short: "y" } },
     run: install,
   },
-  uninstall: { usage: "uninstall <id> [--client <c>...] [--project]", summary: "Remove installed copies (only ones skillshare installed)", options: { client: CLIENT_OPTS.client, project: { type: "boolean" } }, run: uninstall },
+  uninstall: { usage: "uninstall <id> [--client <c>...] [--project]", summary: "Remove installed copies (only ones shareskill installed)", options: { client: CLIENT_OPTS.client, project: { type: "boolean" } }, run: uninstall },
   list: { usage: "list", summary: "List installed skills", run: listInstalled },
   update: { usage: "update [<id>|--all] [--check] [--yes]", summary: "Check for or apply updates", options: { all: { type: "boolean" }, check: { type: "boolean" }, yes: { type: "boolean", short: "y" } }, run: update },
   "auto-update": { usage: "auto-update <id> on|off", summary: "Opt a skill in or out of automatic updates by `sync`", run: autoUpdate },
@@ -51,14 +51,14 @@ const COMMANDS: Record<string, Command> = {
   transfers: { usage: "transfers", summary: "List pending and past transfers", run: transfers },
   accept: { usage: "accept <transfer-id>", summary: "Accept an incoming transfer", run: respond(true) },
   decline: { usage: "decline <transfer-id>", summary: "Decline an incoming transfer", run: respond(false) },
-  delete: { usage: "delete <id>", summary: "Delete a skill from skillshare (installed copies stay)", options: { ...CONFIRM_OPTIONS }, run: deleteSkill },
+  delete: { usage: "delete <id>", summary: "Delete a skill from shareskill (installed copies stay)", options: { ...CONFIRM_OPTIONS }, run: deleteSkill },
   stats: { usage: "stats [<id>]", summary: "Install counts for your skills", run: stats },
   clients: { usage: "clients", summary: "Detected agent clients and their skill directories", run: clients },
-  hooks: { usage: "hooks install|uninstall [--client <c>...]", summary: "Run `skillshare sync` when your agent starts a session", options: { client: CLIENT_OPTS.client }, run: hooks },
+  hooks: { usage: "hooks install|uninstall [--client <c>...]", summary: "Run `shareskill sync` when your agent starts a session", options: { client: CLIENT_OPTS.client }, run: hooks },
   sync: { usage: "sync [--hook <client>]", summary: "Quiet update check for session-start hooks (always exits 0)", options: { hook: { type: "string" } }, run: sync },
   "install-self-skill": {
     usage: "install-self-skill [--client <c>...|--all-detected] [--project] [--as <name>]",
-    summary: "Install the `skillshare` skill (filled in for your server) that teaches agents to use skillshare",
+    summary: "Install the `shareskill` skill (filled in for your server) that teaches agents to use shareskill",
     options: { ...CLIENT_OPTS, as: { type: "string" } },
     run: installSelfSkill,
   },
@@ -72,9 +72,9 @@ const GLOBAL_OPTIONS: Options = {
 
 function mainHelp(): string {
   const width = Math.max(...Object.keys(COMMANDS).map((k) => k.length));
-  return `skillshare ${VERSION}: your company's private Agent Skills registry
+  return `shareskill ${VERSION}: your company's private Agent Skills registry
 
-Usage: skillshare <command> [options]
+Usage: shareskill <command> [options]
 
 Commands:
 ${Object.entries(COMMANDS)
@@ -83,7 +83,7 @@ ${Object.entries(COMMANDS)
 
 Global options:
   --json            Machine-readable output (one JSON document on stdout)
-  --server URL      Server to use (default: from \`skillshare login\`; env SKILLSHARE_SERVER)
+  --server URL      Server to use (default: from \`shareskill login\`; env SHARESKILL_SERVER)
   -h, --help        Help for a command
 Confirmations (publish --ack, share --visibility company, transfer, delete):
   --no-wait         Don't wait for the browser; exit ${EXIT.CONFIRMATION_PENDING} with the URL
@@ -92,13 +92,13 @@ Confirmations (publish --ack, share --visibility company, transfer, delete):
 
 Exit codes: 0 ok, 1 error, 2 usage, 3 confirmation pending, 4 not signed in,
             5 publish blocked, 6 install conflict, 7 network error
-Environment: SKILLSHARE_HOME (default ~/.skillshare), SKILLSHARE_SERVER,
-             SKILLSHARE_<CLIENT>_USER_DIR / _PROJECT_DIR (e.g. SKILLSHARE_CLAUDE_CODE_USER_DIR)
+Environment: SHARESKILL_HOME (default ~/.shareskill), SHARESKILL_SERVER,
+             SHARESKILL_<CLIENT>_USER_DIR / _PROJECT_DIR (e.g. SHARESKILL_CLAUDE_CODE_USER_DIR)
 `;
 }
 
 function commandHelp(name: string, cmd: Command): string {
-  return `skillshare ${cmd.usage}\n\n${cmd.summary}.\n\nAlso: --json, --server URL, --help\n`;
+  return `shareskill ${cmd.usage}\n\n${cmd.summary}.\n\nAlso: --json, --server URL, --help\n`;
 }
 
 function reportError(ctx: Ctx, out: Output, error: unknown): number {
@@ -117,8 +117,8 @@ function reportError(ctx: Ctx, out: Output, error: unknown): number {
   if (out.json) ctx.stdout(`${JSON.stringify({ error: { code: "internal", message, exit_code: EXIT.ERROR } }, null, 2)}\n`);
   else {
     ctx.stderr(`error: ${message}\n`);
-    if (ctx.env.SKILLSHARE_DEBUG && error instanceof Error && error.stack) ctx.stderr(`${error.stack}\n`);
-    else ctx.stderr("  Set SKILLSHARE_DEBUG=1 for details.\n");
+    if (ctx.env.SHARESKILL_DEBUG && error instanceof Error && error.stack) ctx.stderr(`${error.stack}\n`);
+    else ctx.stderr("  Set SHARESKILL_DEBUG=1 for details.\n");
   }
   return EXIT.ERROR;
 }
@@ -148,7 +148,7 @@ export async function run(argv: string[], baseCtx: Ctx): Promise<number> {
     ({ values, positionals } = parseArgs({ args: rest, options: { ...GLOBAL_OPTIONS, ...cmd.options }, allowPositionals: true, strict: true }) as { values: Values; positionals: string[] });
   } catch (error) {
     if (name === "sync") return EXIT.OK; // hooks must never fail the session
-    return reportError(ctx, out, usageError((error as Error).message, `Usage: skillshare ${cmd.usage}`));
+    return reportError(ctx, out, usageError((error as Error).message, `Usage: shareskill ${cmd.usage}`));
   }
   if (values.help) {
     ctx.stdout(commandHelp(name, cmd));

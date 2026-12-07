@@ -3,7 +3,7 @@ import { controlPanelResource } from "./control-panel.ts";
 
 /**
  * Static MCP resources (docs/SPEC.md §13.1), e.g. the MCP Apps control panel
- * UI (`ui://skillshare/control-panel`, §14.1). The server wiring registers
+ * UI (`ui://shareskill/control-panel`, §14.1). The server wiring registers
  * every entry; add new ones here.
  */
 export interface ResourceDefinition {

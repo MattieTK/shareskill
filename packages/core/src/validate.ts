@@ -57,7 +57,7 @@ export interface BundleValidationResult {
   warnings: ValidationIssue[];
   /** Unsuppressed secret findings (these block publishing unless acknowledged). */
   findings: Finding[];
-  /** Findings suppressed by `skillshare:allow-secret` (record in the audit log). */
+  /** Findings suppressed by `shareskill:allow-secret` (record in the audit log). */
   suppressed: Finding[];
   flags: BundleFlags;
   /** Unpacked files (empty if unpacking failed). */

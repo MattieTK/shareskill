@@ -97,7 +97,7 @@ function Header({ state, ctl }: Props) {
 	return (
 		<header class="header">
 			<div class="title">
-				<span class="brand">skillshare</span>
+				<span class="brand">shareskill</span>
 				{me && (
 					<span class="muted who" title={me.email}>
 						@{me.handle}
@@ -218,7 +218,7 @@ function MySkills({ state, ctl, snapshot }: Props & { snapshot: PanelSnapshot })
 			))}
 			{snapshot.my_skills.length === 0 ? (
 				<p class="placeholder">
-					You haven't published any skills yet. Publish one with the CLI (<span class="mono">skillshare publish &lt;dir&gt;</span>) or ask
+					You haven't published any skills yet. Publish one with the CLI (<span class="mono">shareskill publish &lt;dir&gt;</span>) or ask
 					your agent to publish it.
 				</p>
 			) : (
@@ -426,7 +426,7 @@ function DeleteBox({ skill, state, ctl, snapshot, onKeep }: Props & { skill: MyS
 			{!op && (
 				<>
 					<p>
-						Delete <span class="mono">{skill.id}</span> from skillshare? Nobody will be able to find, install or update it, and all its versions are
+						Delete <span class="mono">{skill.id}</span> from shareskill? Nobody will be able to find, install or update it, and all its versions are
 						removed.
 					</p>
 					<p>

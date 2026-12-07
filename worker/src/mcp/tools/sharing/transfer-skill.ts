@@ -1,4 +1,4 @@
-import { TransferRequestSchema } from "@skillshare/core/api";
+import { TransferRequestSchema } from "@shareskill/core/api";
 import { z } from "zod";
 import { transferSkill } from "../../../services/transfers.ts";
 import { defineTool } from "../../tool.ts";

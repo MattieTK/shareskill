@@ -34,7 +34,7 @@ export function providerOptions(resource: string): OAuthProviderOptions<Env> {
 		clientIdMetadataDocumentEnabled: true,
 		// One resource for the whole Worker: the bare origin covers /mcp and
 		// /api/v1, so the provider can protect both and one token works on both.
-		resourceMetadata: { resource, resource_name: "skillshare" },
+		resourceMetadata: { resource, resource_name: "shareskill" },
 	};
 }
 

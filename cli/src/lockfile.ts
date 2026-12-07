@@ -4,7 +4,7 @@ import { z } from "zod";
 import type { Ctx } from "./context.ts";
 import { CliError } from "./errors.ts";
 import { ensurePrivateDir, readJsonFile, writeJsonFile } from "./fsutil.ts";
-import { lockfilePath, lockMutexPath, skillshareHome } from "./paths.ts";
+import { lockfilePath, lockMutexPath, shareskillHome } from "./paths.ts";
 
 export const InstallRecordSchema = z.looseObject({
   client: z.string(),
@@ -47,7 +47,7 @@ export async function readLockfile(ctx: Ctx): Promise<Lockfile> {
   if (raw === undefined) return emptyLockfile();
   const parsed = LockfileSchema.safeParse(raw);
   if (!parsed.success) {
-    throw new CliError("lockfile_invalid", `${path} does not look like a skillshare lockfile.`, {
+    throw new CliError("lockfile_invalid", `${path} does not look like a shareskill lockfile.`, {
       hint: "Fix it by hand, or move it away to start over (installed copies stay on disk).",
     });
   }
@@ -55,7 +55,7 @@ export async function readLockfile(ctx: Ctx): Promise<Lockfile> {
 }
 
 export async function writeLockfile(ctx: Ctx, lock: Lockfile): Promise<void> {
-  await ensurePrivateDir(skillshareHome(ctx));
+  await ensurePrivateDir(shareskillHome(ctx));
   const sorted: Lockfile = { ...lock, lockfileVersion: 1, skills: Object.fromEntries(Object.entries(lock.skills).sort(([a], [b]) => a.localeCompare(b))) };
   await writeJsonFile(lockfilePath(ctx), sorted, 0o600);
 }
@@ -108,7 +108,7 @@ export interface LockOptions {
 
 /** Acquire the lockfile mutex; returns a release function. Throws `lock_busy` on timeout. */
 export async function acquireLock(ctx: Ctx, opts: LockOptions = {}): Promise<() => Promise<void>> {
-  await ensurePrivateDir(skillshareHome(ctx));
+  await ensurePrivateDir(shareskillHome(ctx));
   const path = lockMutexPath(ctx);
   const waitMs = opts.waitMs ?? 30_000;
   const started = Date.now();
@@ -139,13 +139,13 @@ export async function acquireLock(ctx: Ctx, opts: LockOptions = {}): Promise<() 
       continue;
     }
     if (Date.now() - started >= waitMs) {
-      throw new CliError("lock_busy", "Another skillshare process is modifying installed skills.", {
+      throw new CliError("lock_busy", "Another shareskill process is modifying installed skills.", {
         hint: `Wait for it to finish and retry. If none is running, delete ${path}.`,
       });
     }
     if (!announced && waitMs > 2_000) {
       announced = true;
-      ctx.stderr("Waiting for another skillshare process to finish…\n");
+      ctx.stderr("Waiting for another shareskill process to finish…\n");
     }
     await new Promise((r) => setTimeout(r, 100));
   }

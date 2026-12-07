@@ -1,4 +1,4 @@
-import { VersionNumberSchema } from "@skillshare/core/api";
+import { VersionNumberSchema } from "@shareskill/core/api";
 import { z } from "zod";
 import { getSkill } from "../../../services/skills.ts";
 import { defineTool, jsonResult } from "../../tool.ts";

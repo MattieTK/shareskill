@@ -1,10 +1,10 @@
 {
-  "name": "@skillshare/cli",
+  "name": "@shareskill/cli",
   "version": "0.1.0",
   "private": true,
   "type": "module",
   "bin": {
-    "skillshare": "./dist/skillshare.mjs"
+    "shareskill": "./dist/shareskill.mjs"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",
@@ -12,14 +12,14 @@
     "build": "node build.mjs"
   },
   "devDependencies": {
-    "@skillshare/core": "workspace:*",
+    "@shareskill/core": "workspace:*",
     "@types/node": "^22.20.7",
     "esbuild": "^0.28.2",
     "typescript": "^7.0.2",
     "vitest": "^5.1.2",
     "zod": "^4.6.7"
   },
-  "description": "skillshare CLI: install, update and publish Agent Skills from your company registry",
+  "description": "shareskill CLI: install, update and publish Agent Skills from your company registry",
   "files": [
     "dist",
     "README.md"

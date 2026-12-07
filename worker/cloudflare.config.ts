@@ -2,7 +2,7 @@ import { bindings, defineConfig, exports } from "cf/config";
 import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
 
 /**
- * Per-company settings. A company deploying skillshare edits this block
+ * Per-company settings. A company deploying shareskill edits this block
  * (or overrides the values locally in `.dev.vars`). See README.md.
  */
 const company = {
@@ -11,9 +11,9 @@ const company = {
 	/** Comma-separated emails that can open /admin (aggregate statistics only). */
 	ADMIN_EMAILS: "",
 	/** Sender address for invite emails. Its domain must be onboarded to Email Service. */
-	INVITE_FROM: "skillshare@example.com",
+	INVITE_FROM: "shareskill@example.com",
 	/** Public origin of the deployed Worker (no trailing slash). */
-	PUBLIC_URL: "https://skillshare.example.com",
+	PUBLIC_URL: "https://shareskill.example.com",
 	/** JSON array of {id, regex, description} for company-internal token formats. */
 	EXTRA_SECRET_PATTERNS: "[]",
 	/**
@@ -38,30 +38,48 @@ const LOCAL_D1_ID = "00000000-0000-4000-8000-000000000001";
 /**
  * Environment overrides for the vars above, read when the config is evaluated:
  *
- * - `cf dev` ("development"): `SKILLSHARE_DEV_<VAR>`, e.g.
- *   `SKILLSHARE_DEV_COMPANY_DOMAINS=acme.com pnpm dev`, or
- *   `SKILLSHARE_DEV_AUTH_MODE=access` to try the real Access flow. (`.dev.vars`
+ * - `cf dev` ("development"): `SHARESKILL_DEV_<VAR>`, e.g.
+ *   `SHARESKILL_DEV_COMPANY_DOMAINS=acme.com pnpm dev`, or
+ *   `SHARESKILL_DEV_AUTH_MODE=access` to try the real Access flow. (`.dev.vars`
  *   can't do this: it only supplies declared secrets, never these text vars.)
- * - `cf deploy` / `cf build` ("production"): `SKILLSHARE_<VAR>`, e.g.
- *   `SKILLSHARE_COMPANY_DOMAINS=acme.com SKILLSHARE_DOMAIN=skillshare.acme.com cf deploy`,
+ * - `cf deploy` / `cf build` ("production"): `SHARESKILL_<VAR>`, e.g.
+ *   `SHARESKILL_COMPANY_DOMAINS=acme.com SHARESKILL_DOMAIN=shareskill.acme.com cf deploy`,
  *   so a company can keep its settings in its deploy environment instead of
  *   committing them. `AUTH_MODE` can never be overridden in production.
+ *   Two production-only extras: `SHARESKILL_DOMAIN` (custom domains) and
+ *   `SHARESKILL_WORKER_NAME` (the Worker name; see workerName below).
  * - vitest ("test"): no overrides, so tests are hermetic.
  */
 type OverridableVar = keyof typeof company | "AUTH_MODE";
 function envOverride(mode: string, name: OverridableVar): string | undefined {
-	const prefix = mode === "development" ? "SKILLSHARE_DEV_" : mode === "production" && name !== "AUTH_MODE" ? "SKILLSHARE_" : undefined;
+	const prefix = mode === "development" ? "SHARESKILL_DEV_" : mode === "production" && name !== "AUTH_MODE" ? "SHARESKILL_" : undefined;
 	if (!prefix) return undefined;
 	const env = (globalThis as { process?: { env?: Record<string, string | undefined> } }).process?.env;
 	const value = env?.[`${prefix}${name}`];
 	return value === undefined || value === "" ? undefined : value;
 }
 
-/** Custom domain(s) for production, from `SKILLSHARE_DOMAIN` (comma-separated). */
+/** The default Worker name. Auto-provisioned D1/R2/KV resources are named after it. */
+const DEFAULT_WORKER_NAME = "shareskill";
+
+/**
+ * Worker name for production, from `SHARESKILL_WORKER_NAME`. Deployments created
+ * before the rename (Worker `skillshare`) must set `SHARESKILL_WORKER_NAME=skillshare`
+ * to keep deploying to that Worker and its existing D1/R2/KV; otherwise `cf deploy`
+ * creates a new `shareskill` Worker with new, empty resources. Ignored outside
+ * production so `cf dev` and vitest stay hermetic.
+ */
+function workerName(mode: string): string {
+	if (mode !== "production") return DEFAULT_WORKER_NAME;
+	const env = (globalThis as { process?: { env?: Record<string, string | undefined> } }).process?.env;
+	return env?.SHARESKILL_WORKER_NAME?.trim() || DEFAULT_WORKER_NAME;
+}
+
+/** Custom domain(s) for production, from `SHARESKILL_DOMAIN` (comma-separated). */
 function productionDomains(mode: string): string[] {
 	if (mode !== "production") return [];
 	const env = (globalThis as { process?: { env?: Record<string, string | undefined> } }).process?.env;
-	return (env?.SKILLSHARE_DOMAIN ?? "").split(",").map((d) => d.trim()).filter(Boolean);
+	return (env?.SHARESKILL_DOMAIN ?? "").split(",").map((d) => d.trim()).filter(Boolean);
 }
 
 export default defineConfig(({ mode }) => {
@@ -72,10 +90,11 @@ export default defineConfig(({ mode }) => {
 	const local = mode === "development" || mode === "test";
 	const dev = (name: OverridableVar, fallback: string): string => envOverride(mode ?? "", name) ?? fallback;
 	const domains = productionDomains(mode ?? "");
+	const name = workerName(mode ?? "");
 
 	return {
 		worker: {
-			name: "skillshare",
+			name,
 			compatibilityDate: "2026-10-23",
 			// nodejs_compat: required by the Agents SDK / MCP SDK.
 			// global_fetch_strictly_public: required for OAuth Client ID Metadata Documents (SSRF protection).
@@ -84,7 +103,10 @@ export default defineConfig(({ mode }) => {
 			observability: { enabled: true },
 			...(domains.length ? { domains } : {}),
 			exports: {
-				// McpAgent sessions. SQLite-backed Durable Object class.
+				// Former McpAgent sessions; an unused SQLite-backed stub (src/mcp/agent.ts).
+				// `SkillshareMcp` is a legacy name kept from before the skillshare →
+				// shareskill rename: renaming a deployed Durable Object class needs its own
+				// migration (`renamed_classes`), so it is deliberately not renamed here.
 				SkillshareMcp: exports.durableObject({ storage: "sqlite" }),
 			},
 			env: {
@@ -95,7 +117,7 @@ export default defineConfig(({ mode }) => {
 				DB: bindings.d1(local ? { id: LOCAL_D1_ID } : {}),
 				BUNDLES: bindings.r2(),
 				OAUTH_KV: bindings.kv(),
-				MCP_OBJECT: bindings.durableObject({ worker: "skillshare", exportName: "SkillshareMcp" }),
+				MCP_OBJECT: bindings.durableObject({ worker: name, exportName: "SkillshareMcp" }),
 				EMAIL: bindings.sendEmail(),
 
 				// Vars (§11).

@@ -36,13 +36,13 @@ export async function clients(c: Cmd): Promise<void> {
     c.out.line(`  session hook:   ${tildify(c.ctx, r.hook.file)} (${r.hook.installed ? "installed" : "not installed"})`);
   }
   c.out.line();
-  c.out.line("ChatGPT: no local install; use the skillshare MCP connector there.");
-  c.out.line("Override a directory with e.g. SKILLSHARE_CODEX_USER_DIR, or `clients` in ~/.skillshare/config.json.");
+  c.out.line("ChatGPT: no local install; use the shareskill MCP connector there.");
+  c.out.line("Override a directory with e.g. SHARESKILL_CODEX_USER_DIR, or `clients` in ~/.shareskill/config.json.");
 }
 
 export async function hooks(c: Cmd): Promise<number> {
   const action = c.positionals[0];
-  if (action !== "install" && action !== "uninstall") throw usageError("Usage: skillshare hooks install|uninstall [--client <c>…]");
+  if (action !== "install" && action !== "uninstall") throw usageError("Usage: shareskill hooks install|uninstall [--client <c>…]");
   const cfg = await loadConfig(c.ctx);
   const all = await resolveClients(c.ctx, cfg);
   const only = parseClientList(list(c.values, "client"));
