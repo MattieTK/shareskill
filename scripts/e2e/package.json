@@ -1,0 +1,17 @@
+{
+  "name": "@skillshare/e2e",
+  "private": true,
+  "type": "module",
+  "description": "End-to-end run: real Worker (cf dev, dev auth) + the built CLI + an MCP client",
+  "scripts": {
+    "e2e": "node run.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@modelcontextprotocol/client": "2.4.0",
+    "@modelcontextprotocol/sdk": "1.32.2",
+    "@types/node": "^22.20.7",
+    "typescript": "^7.0.2",
+    "zod": "^4.6.7"
+  }
+}

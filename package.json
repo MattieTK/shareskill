@@ -1,0 +1,12 @@
+{
+  "name": "skillshare",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "pnpm --filter @skillshare/panel build && pnpm --filter @skillshare/worker build && pnpm --filter @skillshare/cli build",
+    "build:panel": "pnpm --filter @skillshare/panel build",
+    "typecheck": "pnpm -r typecheck",
+    "test": "pnpm -r test",
+    "e2e": "pnpm --filter @skillshare/e2e e2e"
+  }
+}

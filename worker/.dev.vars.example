@@ -1,0 +1,28 @@
+# Local secrets and overrides for `cf dev`. Copy to .dev.vars (git-ignored):
+#   cp .dev.vars.example .dev.vars
+# Production secrets are uploaded with `cf deploy --secrets-file <file>` (see README.md).
+
+# --- Dev auth (AUTH_MODE=dev is set automatically outside production mode) ---
+# Second safety rail: dev sign-in refuses to run unless this is exactly "i-understand".
+# Never set it anywhere but your own machine.
+DEV_AUTH_ACK=i-understand
+
+# This file only supplies secrets. To override the vars in cloudflare.config.ts
+# locally, set SKILLSHARE_DEV_<VAR> in the environment of `cf dev` instead
+# (ignored outside development mode), e.g.:
+#   SKILLSHARE_DEV_COMPANY_DOMAINS=acme.com pnpm dev
+#   SKILLSHARE_DEV_ADMIN_EMAILS=you@acme.com pnpm dev
+#   SKILLSHARE_DEV_AUTH_MODE=access pnpm dev   # real Access flow (fill in ACCESS_* below)
+
+# --- Secrets (§11) ---
+# openssl rand -hex 32
+COOKIE_ENCRYPTION_KEY=dev-only-cookie-key-change-me-0123456789abcdef
+# openssl rand -hex 32
+BUNDLE_URL_SIGNING_KEY=dev-only-bundle-key-change-me-0123456789abcdef
+
+# Access for SaaS (OIDC) app. Not needed with AUTH_MODE=dev.
+ACCESS_CLIENT_ID=
+ACCESS_CLIENT_SECRET=
+ACCESS_AUTHORIZATION_URL=https://<team>.cloudflareaccess.com/cdn-cgi/access/sso/oidc/<client_id>/authorization
+ACCESS_TOKEN_URL=https://<team>.cloudflareaccess.com/cdn-cgi/access/sso/oidc/<client_id>/token
+ACCESS_JWKS_URL=https://<team>.cloudflareaccess.com/cdn-cgi/access/sso/oidc/<client_id>/jwks

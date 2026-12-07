@@ -1,0 +1,12 @@
+packages:
+  - panel
+  - worker
+  - cli
+  - packages/*
+  - scripts/e2e
+
+# Approve build scripts needed by the Worker toolchain.
+allowBuilds:
+  esbuild: true
+  workerd: true
+  core-js-pure: false
