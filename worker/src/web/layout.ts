@@ -16,7 +16,7 @@ import { BASE_STYLES, html, htmlResponse, raw, scriptHash, type SafeHtml } from 
  * see `appendScripts`); each is allowed by its sha256 hash in the CSP.
  */
 
-export type Screen = "home" | "account" | "admin";
+export type Screen = "home" | "skills" | "account" | "admin";
 
 export interface Nav {
 	user: User;
@@ -96,6 +96,7 @@ function header(nav: Nav | null): SafeHtml {
 <a class="brand" href="/">${LOGO}shareskill</a>
 <nav class="nav" aria-label="Main">
 ${navLink("/", "Get started", "home", nav.active)}
+${navLink("/skills", "Skills", "skills", nav.active)}
 ${navLink("/account", "Account", "account", nav.active)}
 ${nav.isAdmin ? navLink("/admin", "Admin", "admin", nav.active) : ""}
 </nav>

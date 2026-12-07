@@ -1,6 +1,8 @@
+import type { SkillSummary } from "@shareskill/core/api";
 import type { User } from "../context.ts";
 import { html, raw, type SafeHtml } from "./html.ts";
 import { fillPlaceholders, type ClientGuide, type GuideStep } from "./onboarding/clients.ts";
+import { renderSkillCard } from "./routes/skills.ts";
 
 /**
  * The home page (docs/SPEC.md §15). Signed out: a short introduction and Sign
@@ -19,6 +21,8 @@ export interface GetStartedInput {
 	origin: string;
 	guides: ClientGuide[];
 	genericPrompt: string;
+	/** Recent visible skills to preview in the main-page directory section. */
+	skills?: SkillSummary[];
 }
 
 /** Used only while onboarding/clients.ts has no `genericSetupPrompt`. */
@@ -75,6 +79,19 @@ button.copy.done{border-color:var(--accent);color:var(--accent)}
 .empty{color:var(--muted)}
 .intro ul{padding-left:1.1rem}
 .intro .actions{margin:1.5rem 0 .5rem}
+.home-dir{margin:1.75rem 0 2rem}
+.home-dir-head{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:.25rem 1rem;margin:0 0 .75rem}
+.home-dir-head h2{margin:0}
+.skill-grid{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(15rem,1fr));gap:.75rem}
+.skill-card{display:flex;flex-direction:column;gap:.4rem;background:var(--card);border:1px solid var(--border);border-radius:12px;padding:.9rem 1rem;text-decoration:none;color:var(--fg)}
+.skill-card:hover{border-color:var(--accent)}
+.skill-card .top-row{display:flex;align-items:flex-start;justify-content:space-between;gap:.4rem}
+.skill-card .id{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.9rem;font-weight:650;color:var(--accent);word-break:break-word}
+.skill-card .desc{margin:0;font-size:.9rem;color:var(--fg);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.skill-card .meta{margin-top:auto;padding-top:.35rem;font-size:.8rem;color:var(--muted);display:flex;flex-wrap:wrap;gap:.3rem .65rem}
+.pill{display:inline-block;font-size:.7rem;font-weight:650;padding:.08rem .42rem;border-radius:999px;background:var(--code);color:var(--muted);white-space:nowrap}
+.pill.listed{background:var(--warn-bg);color:var(--warn-fg)}
+.badges{display:flex;flex-wrap:wrap;gap:.25rem;flex:none}
 @media (max-width:40rem){.guide,.any{padding:1rem}.picker{grid-template-columns:1fr 1fr}ol.steps>li{padding-left:2rem}}
 `;
 
@@ -194,11 +211,21 @@ export function renderGetStarted(input: GetStartedInput): SafeHtml {
 	const firstName = input.user.displayName?.trim().split(/\s+/)[0];
 	const urlId = ids.next("mcp-url");
 
+	const skills = input.skills ?? [];
 	return html`<div class="hero">
 <h1>Get started</h1>
 <p class="lead">${firstName ? `Hi ${firstName}. ` : ""}Connect your agent to shareskill once. After that, skills your colleagues share with you are there when you work.</p>
 <div class="server"><span class="k">Your MCP server</span><code id="${urlId}">${mcpUrl}</code><button type="button" class="copy" data-copy="${urlId}" aria-label="Copy the MCP server URL">Copy</button></div>
 </div>
+
+${
+	skills.length > 0
+		? html`<section class="home-dir" aria-labelledby="home-skills">
+<div class="home-dir-head"><h2 id="home-skills">Skill directory</h2><a href="/skills">Browse all skills</a></div>
+<ul class="skill-grid">${skills.map(renderSkillCard)}</ul>
+</section>`
+		: ""
+}
 
 ${guides.length
 	? html`<div class="step-h"><span class="num" aria-hidden="true">1</span><h2 id="pick">Pick your agent and follow its steps</h2></div>
