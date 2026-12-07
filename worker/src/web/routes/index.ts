@@ -1,9 +1,10 @@
 import type { Hono } from "hono";
 import type { WebEnv } from "../app.ts";
+import { account } from "./account.ts";
 import { admin } from "./admin.ts";
 import { bundlesPages } from "./bundles.ts";
 import { confirmPages } from "./confirm.ts";
-import { landing } from "./landing.ts";
+import { home } from "./home.ts";
 
 /**
  * Browser and other non-bearer routes, mounted at "/" on the default handler.
@@ -11,4 +12,4 @@ import { landing } from "./landing.ts";
  * bundles.ts for the signed /b/dl and /b/ul URLs) exporting a `Hono<WebEnv>`,
  * and list it here.
  */
-export const webRoutes: Hono<WebEnv>[] = [landing, admin, bundlesPages, confirmPages];
+export const webRoutes: Hono<WebEnv>[] = [home, account, admin, bundlesPages, confirmPages];

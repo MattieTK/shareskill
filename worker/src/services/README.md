@@ -48,4 +48,7 @@ One file per area: `skills.ts`, `sharing.ts`, `transfers.ts`, `installs.ts`,
 `confirmations.ts`, `invites.ts`, `admin.ts`. `profile.ts` is the example.
 `skill-list.ts` (the MCP skill list, usage counting) and `skill-files.ts`
 (verified, cached file contents for the MCP Skills extension) were added in
-v1.1.
+v1.1. `skillshare-skill.ts` (the built-in skillshare skill,
+`skillshareSkillMarkdown(origin)`, filled from `skills/skillshare/SKILL.md`)
+was added in v1.2. It takes an origin, not an AppContext: the content is the
+same for every user.

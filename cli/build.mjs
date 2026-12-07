@@ -1,4 +1,4 @@
-// Bundles the CLI (with @skillshare/core and zod) into one ESM file: dist/skillshare.mjs.
+// Bundles the CLI (with @skillshare/core, zod and ../skills/skillshare/SKILL.md as text) into one ESM file: dist/skillshare.mjs.
 import { build } from "esbuild";
 import { chmod, readFile } from "node:fs/promises";
 

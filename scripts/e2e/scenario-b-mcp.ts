@@ -111,7 +111,7 @@ export async function scenarioB(root: string, origin: string): Promise<void> {
   await s.step("B2 list tools", async () => {
     const { tools } = await mcp.client.listTools();
     const names = tools.map((t) => t.name).sort();
-    for (const expected of ["whoami", "search_skills", "get_skill", "use_skill_in_chat", "install_skill", "publish_skill", "finalize_upload", "share_skill", "unshare_skill", "transfer_skill", "respond_to_transfer", "list_transfers", "delete_skill", "check_updates", "skill_stats", "set_skill_listed"]) {
+    for (const expected of ["whoami", "search_skills", "get_skill", "use_skill_in_chat", "install_skill", "publish_skill", "finalize_upload", "share_skill", "unshare_skill", "transfer_skill", "respond_to_transfer", "list_transfers", "delete_skill", "check_updates", "skill_stats", "set_skill_listed", "setup_skillshare"]) {
       assert(names.includes(expected), `tool ${expected} is missing`, names);
     }
     const whoami = await call(mcp.client, "whoami");
@@ -242,15 +242,24 @@ export async function scenarioB(root: string, origin: string): Promise<void> {
     assertEqual(search.structured.skills.map((x: { id: string }) => x.id).sort(), [`@carol/${INLINE}`, id].sort(), "company skills");
   });
 
-  await s.step("B10 skills extension: skills/list → skills/get → resources/read with verified digests; set_skill_listed", async () => {
+  await s.step("B10 skills extension: skills/list (with the built-in skillshare skill) → skills/get → resources/read with verified digests; set_skill_listed; setup_skillshare", async () => {
     const modern = await connectModern(origin, token, { elicitation: false });
     try {
       const skills = new SkillsClient(modern.client);
       assert(skills.supported, "the server declares io.modelcontextprotocol/skills");
       const host = new URL(origin).hostname;
       const { skills: listed } = await skills.list();
-      const uris = listed.map((entry) => entry.uri).sort();
+      const builtinUri = `skill://${host}/_builtin/skillshare/SKILL.md`;
+      assertEqual(listed[0]?.uri, builtinUri, "the built-in skillshare skill leads the list");
+      assertEqual(listed[0]?._meta?.["io.skillshare/builtin"], true, "built-in entry _meta");
+      const uris = listed.slice(1).map((entry) => entry.uri).sort();
       assertEqual(uris, [SEED, INLINE, UPLOADED].map((name) => `skill://${host}/carol/${name}/SKILL.md`).sort(), "carol's own skills are listed");
+      const builtin = await skills.read(listed[0]!);
+      assert(builtin.verified && builtin.text?.includes("name: skillshare") && !builtin.text.includes("{{"), "built-in SKILL.md read, verified and filled", builtin);
+      const setup = await modern.client.callTool({ name: "setup_skillshare", arguments: { client: "claude-code" } });
+      const setupResult = setup.structuredContent as any;
+      assertEqual(setupResult?.save_to?.[0]?.path, "~/.claude/skills/skillshare/SKILL.md", "setup_skillshare folder for Claude Code");
+      assertEqual(setupResult?.skill?.content, builtin.text, "setup_skillshare returns the same SKILL.md");
       const { skill } = await skills.get(`skill://${host}/carol/${SEED}/SKILL.md`);
       assertEqual(skill._meta?.["io.skillshare/id"], seedId, "entry _meta");
       const file = await skills.read(skill);

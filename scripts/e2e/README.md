@@ -73,7 +73,7 @@ protocol 2026-07-28.
 | Step | What happens |
 |---|---|
 | B1 | `initialize`: server name and instructions |
-| B2 | `tools/list` has the 15 v1 tools plus `set_skill_listed`; `whoami` reports no elicitation |
+| B2 | `tools/list` has the 15 v1 tools plus `set_skill_listed` and `setup_skillshare`; `whoami` reports no elicitation |
 | B3 | `search_skills` finds the seed |
 | B4 | `get_skill`: preamble, `<untrusted-skill-content skill=… version=…>`, exactly one real closing tag, the forged one neutralized as `&lt;/…` |
 | B5 | `use_skill_in_chat`: every text file in its own `<untrusted-skill-file path=…>` |
@@ -82,7 +82,7 @@ protocol 2026-07-28.
 | B8 | `publish_skill {begin_upload}`, its two shell steps (tar with `<skill-dir>` filled in, `curl -X PUT`), then `finalize_upload` |
 | B9a | a legacy client declaring elicitation gets no in-band prompt; then `share_skill … company` from a 2026-07-28 client that declares form elicitation: the server answers `input_required` (one elicitation + sealed `requestState`), the client accepts and retries, the skill becomes company-visible |
 | B9b | the same from a client without elicitation: `confirmation_required` with a URL and next step; re-calling early fails; after the browser confirmation the re-call with `confirmation_id` succeeds |
-| B10 | MCP Skills extension with `SkillsClient`: `skills/list` has carol's three skills as `skill://<host>/carol/<name>/SKILL.md`, `skills/get` and `resources/read` of SKILL.md and a reference file verify against the entry's digests; `set_skill_listed false` drops the seed from the list but it stays readable |
+| B10 | MCP Skills extension with `SkillsClient`: `skills/list` starts with the built-in `skill://<host>/_builtin/skillshare/SKILL.md` (read and verified, placeholders filled), then has carol's three skills as `skill://<host>/carol/<name>/SKILL.md`, `skills/get` and `resources/read` of SKILL.md and a reference file verify against the entry's digests; `set_skill_listed false` drops the seed from the list but it stays readable; `setup_skillshare client=claude-code` returns `~/.claude/skills/skillshare/SKILL.md` and the same SKILL.md |
 
 ## Files
 

@@ -36,8 +36,13 @@ src/auth/crypto.ts        base64url, PKCE, AES-GCM sealing, sha256
 
 src/web/app.ts            default handler (Hono): everything that isn't bearer-protected
 src/web/auth-routes.ts    /authorize (consent), /callback, /login, /logout
-src/web/html.ts           html`` templating with escaping, page layout, security headers
-src/web/routes/           browser/other routes: landing.ts (/); add admin.ts, confirm.ts, bundles.ts here
+src/web/html.ts           html`` templating with escaping, page(), security headers + CSP (script hashes)
+src/web/layout.ts         signed-in shell: header nav (Get started / Account / Admin), sign out, shellResponse()
+src/web/scripts.ts        the only page JavaScript: copy buttons + tabs, and the account page's MCP Apps host bridge
+src/web/get-started.ts    home page rendering (signed out / Get started from onboarding/clients.ts)
+src/web/onboarding/       clients.ts: per-client guides (data) + fillPlaceholders
+src/web/routes/           home.ts (/, /skills/skillshare/SKILL.md), account.ts (/account, /account/tools/call),
+                          admin.ts, confirm.ts, bundles.ts
 
 src/api/app.ts            /api/v1 (Hono): bearer → AppContext middleware, error format
 src/api/validate.ts       parseJson / parseQuery with zod → 400 invalid_request
@@ -50,9 +55,10 @@ src/mcp/agent.ts          SkillshareMcp: stub Durable Object kept for the bindin
 src/mcp/tool.ts           defineTool, ToolContext, jsonResult/textResult/errorResult
 src/mcp/elicit.ts         ConfirmOutcome, ElicitationUnavailableError
 src/mcp/resources/        static MCP resources registry (MCP Apps UI)
-src/mcp/tools/            one file per tool; whoami.ts
+src/mcp/tools/            one file per tool; whoami.ts, skills/setup-skillshare.ts (the skillshare skill + folders per client)
 
-src/services/             domain logic shared by tools and routes (see services/README.md); profile.ts
+src/services/             domain logic shared by tools and routes (see services/README.md); profile.ts,
+                          skillshare-skill.ts (the built-in skillshare skill, filled for an origin)
 test/                     Worker tests (run inside workerd)
 ```
 
@@ -139,6 +145,71 @@ auth.user; auth.ctx;                 // AppContext for services
 
 For POST forms also check `isSameOriginPost(request)` (and add a CSRF token for
 state-changing confirmation pages).
+
+In Managed OAuth (edge) mode `readSessionUser`/`requireBrowserUser` return the
+user Access already verified (`Cf-Access-Jwt-Assertion`), so the same gates
+work without our cookie.
+
+### Home, Account and the embedded control panel (docs/SPEC.md §15)
+
+Signed-in pages share one shell (`src/web/layout.ts`): the product name, **Get
+started** (`/`) and **Account** (`/account`), **Admin** for `ADMIN_EMAILS`, who
+is signed in, and Sign out (`POST /logout`, same-origin check).
+
+| Route | What |
+|---|---|
+| `GET /` | Signed out: short intro and **Sign in** (`/login?return_to=/`). Signed in: Get started: the MCP URL, a client picker (one ARIA tab per `ClientGuide` in `src/web/onboarding/clients.ts`, choice kept in `localStorage["skillshare.client"]`, keyboard: ←/→/Home/End), the generic "any agent" prompt, the CLI, and the skillshare skill download. All guide strings go through `fillPlaceholders(text, serviceOrigin)` and are rendered as text (`` `code` `` spans only). |
+| `GET /skills/skillshare/SKILL.md` | `skillshareSkillMarkdown(origin)` as `text/markdown; charset=utf-8`, `Content-Disposition: attachment; filename="SKILL.md"`. Session required (302 to `/login` otherwise). |
+| `GET /account` | Profile (email, handle, display name, admin badge, sign-in mode), counts (`getProfile` + installs of / distinct MCP users across your skills), and the control panel. |
+| `POST /account/tools/call` | `{name, arguments}` → the tool's `CallToolResult` JSON. The bridge's only way to the server. |
+
+**Scripts and CSP.** Pages without JavaScript keep the strict default CSP
+(`default-src 'none'`, no `script-src`). Pages that run script inline it and
+list each script's `'sha256-…'` (`scriptHash()` in `html.ts`); there is no
+`'unsafe-inline'` for scripts. `/account` additionally allows `connect-src
+'self'` (the bridge's fetch) and the hash of the panel's own inline script:
+a `srcdoc` iframe inherits the embedding page's CSP, so the panel runs under
+this policy too (no network beyond this origin, no frames, `default-src
+'none'` also stops it navigating itself elsewhere).
+
+**The account page is a minimal MCP Apps host.** The panel
+(`panel/dist/control-panel.html`, the same file served as
+`ui://skillshare/control-panel`) is embedded unchanged as
+`<iframe sandbox="allow-scripts" srcdoc="…">`: no `allow-same-origin`, so it
+runs in an opaque origin and can't read this page, its cookies or the CSRF
+token; no `allow-popups` or `allow-top-navigation`. `BRIDGE_SCRIPT`
+(`src/web/scripts.ts`) answers the View's JSON-RPC over `postMessage`,
+accepting messages only when `event.source` is that iframe's window and
+`event.origin === "null"`:
+
+- `ui/initialize` → host info, capabilities `{openLinks, serverTools, logging}`
+  and host context (theme from `prefers-color-scheme`, pushed again with
+  `ui/notifications/host-context-changed` when it changes);
+- `ui/notifications/size-changed` → iframe height;
+- `tools/call` → `POST /account/tools/call`; HTTP errors become `isError`
+  results with `{error:{code,message}}` so the View shows them;
+- `ui/open-link` → `window.open(url, "_blank", "noopener")`, only for
+  same-origin `/confirm/…` pages or https URLs;
+- `ping`, `notifications/message`; anything else → "method not found".
+
+**`POST /account/tools/call` checks, in order:** a signed-in browser user
+(`readSessionUser`: session cookie or Access edge identity; else 401), a
+same-origin POST (`isSameOriginPost`; else 403), `Content-Type:
+application/json` (else 415), and the `X-Skillshare-CSRF` header: the token
+from `<meta name="skillshare-csrf">`, `<exp>.<HMAC>` keyed from
+`COOKIE_ENCRYPTION_KEY` (`skillshare/account-csrf/v1`) over the user id, the
+session cookie value (or `edge`) and a 12 h expiry, so it dies with the
+session and can't be replayed by another user (else 403). Then an allowlist:
+`panel_snapshot`, `share_skill`, `unshare_skill`, `set_skill_listed`,
+`transfer_skill`, `respond_to_transfer`, `list_transfers`, `delete_skill`
+(anything else, e.g. `publish_skill`, is 403). The arguments are validated
+against the tool's own zod schema and the handler runs with
+`urlConfirmationToolContext` (`src/mcp/tool-context.ts`): the ToolContext of an
+MCP request without elicitation (`canElicit: false`, `confirm` throws
+`ElicitationUnavailableError`). So company sharing, delete and transfer return
+`confirmation_required` with a `/confirm/<token>` URL exactly as they do for
+MCP clients; the panel opens it in a new tab and re-calls with
+`confirmation_id`. Nothing the page does can skip a confirmation.
 
 ### Deleting and re-publishing
 
@@ -259,6 +330,23 @@ runs as the signed-in user.
   report `mcp_users` and `mcp_users_by_version`.
 - **Audit:** `skill.list_pref_changed` (detail `{listed}`) is recorded but
   excluded from the admin panel's recent activity.
+- **Built-in skillshare skill (docs/SPEC.md §15):**
+  `skill://<host>/_builtin/skillshare/SKILL.md` leads the first page of every
+  signed-in user's `skills/list` (also for users with no skills). Its content
+  is `skills/skillshare/SKILL.md` (repo root, inlined at build time with
+  `?raw`) with `{{ORIGIN}}`/`{{MCP_URL}}`/`{{HOST}}` filled from the service
+  origin (`src/services/skillshare-skill.ts`, `skillshareSkillMarkdown(origin)`;
+  the filler is `fillPlaceholders` in `@skillshare/core`). One resource, its
+  `sha256` digest and size computed from the filled bytes (memoized per origin);
+  `frontmatter` parsed from the filled file; `_meta` is just
+  `{"io.skillshare/builtin": true}`. It is read-only, `skill_list_prefs` don't
+  apply (`set_skill_listed` rejects `_builtin/...` as an invalid id), and its
+  reads are not recorded in `skill_uses`. `_builtin` can't be a handle (handles
+  are `[a-z0-9-]`), the regular resolver refuses that namespace outright, and
+  nothing else under it resolves (`_builtin/<other>/…`, other files, other
+  case): those give the same not-found error as any unknown skill. The same
+  filled file is returned by the `setup_skillshare` tool and served at
+  `GET /skills/skillshare/SKILL.md`.
 - Clients must treat served content as untrusted (the server instructions say
   so); publish-time validation and secret scanning remain the gate.
 - Known limitation: the stored frontmatter comes from core's YAML subset
@@ -366,8 +454,13 @@ types).
 ### Add a browser page
 
 Create `src/web/routes/<area>.ts` exporting a `Hono<WebEnv>`, list it in
-`src/web/routes/index.ts`, render with `page()`/`html```/`htmlResponse()` from
-`src/web/html.ts`, gate with `requireBrowserUser()`.
+`src/web/routes/index.ts`, gate with `requireBrowserUser()`. For a signed-in
+page use `shellResponse({ title, nav: navFor(env, user, active), body })` from
+`src/web/layout.ts` (header and navigation included); for a standalone page,
+`page()`/`htmlResponse()` from `src/web/html.ts`. Render with `html```
+(escapes everything not `SafeHtml`). If the page needs JavaScript, add it to
+`src/web/scripts.ts` and pass it in `scripts: [...]`: it is inlined and
+allowed by hash; never add `'unsafe-inline'`.
 
 ## Local development
 

@@ -53,7 +53,7 @@ You can integrate with Cloudflare Access in either of two ways:
   - Copy the client ID, client secret, and the authorization, token and key (JWKS) endpoints.
 - **Option B — Self-hosted Access app with Managed OAuth:** Cloudflare Access sits in front of the Worker (protecting all browser, MCP, and CLI requests at the edge with no Access bypass rules) and acts as the OAuth 2.0 server itself, forwarding a signed `Cf-Access-Jwt-Assertion` header that the Worker verifies on every request. In the Cloudflare dashboard, create a Self-hosted Access application for your Worker/domain:
   - Policy: who may sign in (for example, your company's email domain).
-  - Under **Advanced settings**, turn on **Managed OAuth** with Dynamic Client Registration enabled (allow `localhost`, `127.0.0.1`, and the redirect URIs of any web MCP clients you use).
+  - Under **Advanced settings**, turn on **Managed OAuth** with Dynamic Client Registration enabled (allow `localhost` and `127.0.0.1` on any port — Codex and other CLI clients use a random port — plus the redirect URIs of the web clients you use, such as `https://claude.ai/api/mcp/auth_callback` for claude.ai and ChatGPT's connector redirect URL).
   - Copy your team domain (`<team>.cloudflareaccess.com`) and the application's **AUD** tag. You do not need the `ACCESS_CLIENT_*` / `ACCESS_*_URL` secrets below — only `COOKIE_ENCRYPTION_KEY` and `BUNDLE_URL_SIGNING_KEY`.
 
 ### 3. Write the secrets file
@@ -106,7 +106,7 @@ The first deploy creates the D1 database, the R2 bucket and the KV namespace, an
 
 ### 6. Check it
 
-Open `https://<your-skillshare-host>/` and sign in. The landing page shows the MCP URL and how to install the CLI. Admins can open `/admin`.
+Open `https://<your-skillshare-host>/` and sign in. **Get started** (`/`) walks each person through connecting their agent (per-client steps with the real MCP URL, a prompt for any agent, the CLI and the skillshare skill). **Account** (`/account`) shows their profile and counts and embeds the control panel, so terminal-only users get the same controls in the browser. Admins can open `/admin`.
 
 [`worker/README.md`](worker/README.md#deploying-for-a-company) has more detail on each step.
 
@@ -116,10 +116,14 @@ The MCP endpoint is `https://<your-skillshare-host>/mcp` (Streamable HTTP). Each
 
 | Client | Connect | What you get |
 |---|---|---|
-| Claude Code | `claude mcp add --transport http skillshare https://<host>/mcp`, then `/mcp` to sign in | Tools. Your shared skills appear as `/skillshare:<skill>` (Claude Code's skills-over-MCP support is in beta). For skills on disk, install them with the CLI. |
-| claude.ai / Claude Desktop | Settings → Connectors → Add custom connector → `https://<host>/mcp` | Tools, skills over MCP (beta), and the control panel ("open my skillshare control panel") |
-| ChatGPT | Add a custom connector with `https://<host>/mcp` | Tools and the control panel. Skills are read inline with `use_skill_in_chat`. |
-| Codex, OpenCode, Pi | Add a remote (Streamable HTTP) MCP server with `https://<host>/mcp` | Tools. Install the CLI to put skills on disk. OpenCode has experimental skills over MCP behind the `mcp_skills` flag. |
+| Claude Code | `claude mcp add --transport http skillshare --scope user https://<host>/mcp`, then `claude mcp login skillshare` (or `/mcp`) | Tools. Shared skills appear natively as `skillshare:<skill>` (beta, v2.1.331+). The CLI puts skills on disk. |
+| Claude (claude.ai, Desktop, mobile) | Customize → Connectors → Add → Add custom connector → `https://<host>/mcp` (Team/Enterprise: an Owner adds it under Organization settings first) | Tools and the control panel. Skills over MCP is in beta on claude.ai web. |
+| Codex | `codex mcp add skillshare --url https://<host>/mcp` (or `[mcp_servers.skillshare]` in `~/.codex/config.toml`, then `codex mcp login skillshare`) | Tools. The CLI puts skills on disk. |
+| OpenCode | `opencode mcp add skillshare --global --url https://<host>/mcp` (1.x: a `remote` entry under `mcp` in `~/.config/opencode/opencode.json`), then `opencode mcp auth skillshare` | Tools; skills over MCP on 2.4.2+ behind the `mcp_skills` flag. The CLI puts skills on disk. |
+| Pi | `pi mcp add skillshare --url https://<host>/mcp`, then `pi mcp login skillshare` (Pi 1.5.0+ recommended) | Tools. The CLI puts skills on disk. |
+| ChatGPT | Plugins → + → Add custom MCP server → `https://<host>/mcp`, OAuth (Business, Enterprise and Edu; web) | Tools and the control panel. Skills are read inline with `use_skill_in_chat`. |
+
+Once signed in, the home page (`https://<host>/`) shows these steps for each client with your URL filled in, plus a prompt you can paste into any agent to set itself up. The Account page (`/account`) has the control panel in the browser.
 
 ### Install the CLI
 

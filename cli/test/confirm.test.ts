@@ -57,6 +57,20 @@ describe("confirmation flow", () => {
     expect(done.json.message).toMatch(/not removed/);
   });
 
+  it("--confirmation=<id> resumes when the id starts with '-' (base64url ids can)", async () => {
+    const ctx = await setup();
+    // @jane/doomed is gone after the previous test; a company share also needs a confirmation.
+    const r = await cli(ctx, "share", "@jane/mine", "--visibility", "company", "--no-wait", "--json");
+    expect(r.code).toBe(3);
+    const { confirmation_id } = r.json.error.details;
+    const dashed = `-${confirmation_id}`;
+    server.state.confirmations.set(dashed, { ...server.state.confirmations.get(confirmation_id)!, status: "confirmed" });
+    expect(r.json.error.hint).toContain(`--confirmation=${confirmation_id}`);
+    const done = await cli(ctx, "share", "@jane/mine", "--visibility", "company", `--confirmation=${dashed}`, "--json");
+    expect(done.code, done.stdout).toBe(0);
+    expect(done.json.skill.visibility).toBe("company");
+  });
+
   it("a cancelled confirmation fails without retrying", async () => {
     const ctx = await setup();
     server.state.confirmOutcome = "cancelled";

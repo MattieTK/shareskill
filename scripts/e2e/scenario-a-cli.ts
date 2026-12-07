@@ -185,7 +185,7 @@ export async function scenarioA(root: string, origin: string): Promise<void> {
     const { confirmation_id, url } = first.json.error.details;
     await bob.browser.login(bob.email);
     await bob.browser.decide(url, "confirm");
-    const done = await bob.ok(["delete", id, "--confirmation", confirmation_id], { json: true });
+    const done = await bob.ok(["delete", id, `--confirmation=${confirmation_id}`], { json: true });
     assert(done.json.deleted === true && /not removed/.test(done.json.message), "delete response", done.json);
     for (const dir of [join(bob.home, ".claude/skills", SKILL), join(bob.home, ".agents/skills", SKILL)]) {
       assert(existsSync(join(dir, "SKILL.md")), `${dir} was removed`);

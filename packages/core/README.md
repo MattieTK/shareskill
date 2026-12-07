@@ -1,6 +1,6 @@
 # @skillshare/core
 
-Shared, platform-neutral logic for skillshare: the bundle format (tar.gz), SKILL.md frontmatter parsing and validation, secret scanning, skill package validation, IDs, and the REST wire types.
+Shared, platform-neutral logic for skillshare: the bundle format (tar.gz), SKILL.md frontmatter parsing and validation, secret scanning, skill package validation, IDs, the REST wire types, the local client table and the `{{ORIGIN}}` placeholder filler.
 
 - **Runtimes:** Cloudflare Workers and Node 22+. Only Web APIs are used: `CompressionStream`/`DecompressionStream`, `crypto.subtle`, `TextEncoder`/`TextDecoder`, `atob`/`btoa`. There are no `node:*` imports and no `Buffer`.
 - **Dependencies:** `zod` (used by `@skillshare/core/api` only).
@@ -466,3 +466,14 @@ The module also makes compile-time assertions that core's `ManifestEntry`, `Vali
 - **Images are checked by magic bytes**, so binaries can't be smuggled in as images.
 - **Text files must be valid UTF-8.**
 - **The tar reader caps the decompressed stream** at `maxUncompressedBytes + maxFiles × 8 KiB + 1 MiB`, to allow for headers and skipped AppleDouble files.
+
+---
+
+## Client table (`src/clients.ts`) and placeholders (`src/placeholders.ts`)
+
+`CLIENT_PATHS` lists the local agent clients (`claude-code`, `codex`, `opencode`, `pi`): config dir, native user and project skills folders, the other folders each one also reads, reserved names, session-start hook location and the documentation sources the paths were verified against. Path functions take a `ClientPathContext` (`{home, env, join}`) instead of using Node APIs:
+
+- the CLI binds it to the real home, environment and `node:path` `join` (`cli/src/clients/registry.ts`);
+- the Worker's `setup_skillshare` tool uses `DISPLAY_PATH_CONTEXT` (`~`, no env, `/`), e.g. `clientDisplayPaths(clientPaths("claude-code")!)` → `{userDir: "~/.claude/skills", …}`. `GENERIC_USER_SKILLS_DIR` is `~/.agents/skills` (Codex's folder, also read by OpenCode and Pi).
+
+`fillPlaceholders(text, origin)` replaces `{{ORIGIN}}` (the URL's origin), `{{MCP_URL}}` (`<origin>/mcp`) and `{{HOST}}` (its hostname); `unfilledPlaceholders(text)` lists any `{{NAME}}` left. The skillshare skill (`skills/skillshare/SKILL.md`) is filled with it by the Worker and by `skillshare install-self-skill`.

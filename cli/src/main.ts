@@ -58,7 +58,7 @@ const COMMANDS: Record<string, Command> = {
   sync: { usage: "sync [--hook <client>]", summary: "Quiet update check for session-start hooks (always exits 0)", options: { hook: { type: "string" } }, run: sync },
   "install-self-skill": {
     usage: "install-self-skill [--client <c>...|--all-detected] [--project] [--as <name>]",
-    summary: "Install the bundled `skillshare` skill that teaches agents to use this CLI",
+    summary: "Install the `skillshare` skill (filled in for your server) that teaches agents to use skillshare",
     options: { ...CLIENT_OPTS, as: { type: "string" } },
     run: installSelfSkill,
   },
@@ -87,7 +87,7 @@ Global options:
   -h, --help        Help for a command
 Confirmations (publish --ack, share --visibility company, transfer, delete):
   --no-wait         Don't wait for the browser; exit ${EXIT.CONFIRMATION_PENDING} with the URL
-  --confirmation ID Resume after confirming in the browser
+  --confirmation=ID Resume after confirming in the browser (use "=": ids may start with "-")
   --no-browser      Print the URL instead of opening a browser
 
 Exit codes: 0 ok, 1 error, 2 usage, 3 confirmation pending, 4 not signed in,

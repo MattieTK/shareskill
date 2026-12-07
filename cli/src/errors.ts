@@ -5,7 +5,7 @@ export const EXIT = {
   ERROR: 1,
   /** Bad arguments / unknown command. */
   USAGE: 2,
-  /** A browser confirmation is still pending (timed out waiting, or `--no-wait`). Re-run with `--confirmation <id>`. */
+  /** A browser confirmation is still pending (timed out waiting, or `--no-wait`). Re-run with `--confirmation=<id>`. */
   CONFIRMATION_PENDING: 3,
   /** Not logged in, or the session expired. Run `skillshare login`. */
   AUTH: 4,

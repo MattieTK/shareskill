@@ -4,9 +4,11 @@
  */
 export type { ValidationIssue, ValidationReport } from "./types.ts";
 export * from "./bundle/index.ts";
+export * from "./clients.ts";
 export * from "./frontmatter/index.ts";
 export * from "./secrets/index.ts";
 export * from "./ids.ts";
+export * from "./placeholders.ts";
 export * from "./validate.ts";
 export {
   base64Decode,
