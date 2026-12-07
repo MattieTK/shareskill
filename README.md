@@ -1,5 +1,145 @@
-<img src="assets/icon.svg" width="64" height="64" alt="">
+# skillshare
 
-# skill-share
+A private registry for [Agent Skills](https://agentskills.io) (`SKILL.md` folders), run by one company in its own Cloudflare account. People publish skills, share them with specific colleagues or the whole company, and use them from their agents through a remote MCP server or the `skillshare` CLI.
 
-Created in [T3 Code](https://t3.codes).
+- **Sign-in through Cloudflare Access.** Your Access policy decides who can use it. Sharing is limited to your company's email domains.
+- **Each skill has one owner, who picks its visibility:** private, specific people, or the whole company. Sharing with someone who hasn't signed up yet sends them an invite email. Making a skill company-wide, deleting it, or transferring it to someone else needs the owner's explicit confirmation.
+- **Skills over MCP.** In clients that support the MCP Skills extension (SEP-2640), connecting the MCP server is enough. Skills shared with you show up as native skills, always at the latest version.
+- **Control panel.** An MCP Apps panel inside chat clients that can display one, for managing your skills, sharing, which skills appear in your clients, and ownership transfers.
+- **CLI for everything else.** It installs skills into Claude Code, Codex, OpenCode and Pi on your machine, verifies every install against its hash, and checks for updates. Auto-update is opt-in per skill.
+- **Safety checks.** Every upload is scanned for secrets and its frontmatter is validated. Skill content is always treated as untrusted. Every change is recorded in an audit log.
+- **Admin page.** Admins see aggregate statistics only, never the content of private or individually shared skills.
+
+[`docs/SPEC.md`](docs/SPEC.md) is the full specification.
+
+## Repository layout
+
+| Path | What it is |
+|---|---|
+| [`worker`](worker/README.md) | Cloudflare Worker: sign-in (OAuth 2.1 with Access as the identity provider), the MCP server, the REST API used by the CLI, invite emails, the admin and confirmation pages |
+| [`cli`](cli/README.md) | The `skillshare` CLI |
+| [`panel`](panel/README.md) | The MCP Apps control panel, built into the Worker |
+| [`packages/core`](packages/core/README.md) | Shared code: bundle format, frontmatter validation, secret scanning, API schemas |
+| [`scripts/e2e`](scripts/e2e/README.md) | End-to-end test of the Worker, CLI and MCP clients together |
+
+## Install for your company
+
+### What you need
+
+- A Cloudflare account with:
+  - Zero Trust (Access) connected to your identity provider. Access's one-time PIN option also works.
+  - Your domain on Cloudflare DNS, onboarded to Email Service for sending. This is only needed for invite emails.
+- Node.js 20 or later, and pnpm 10 or later.
+- The `cf` CLI, signed in with `cf auth login`.
+
+### 1. Clone and build
+
+```sh
+git clone https://github.com/MattieTK/skill-share.git
+cd skill-share
+pnpm install
+pnpm build        # panel, then worker, then CLI
+```
+
+### 2. Create the Access application
+
+In the Cloudflare dashboard, go to Zero Trust → Access controls → Applications → Add an application → SaaS application, and choose OIDC.
+
+- Redirect URL: `https://<your-skillshare-host>/callback`
+- Turn on PKCE.
+- Scopes: `openid`, `email`, `profile`.
+- Policy: who may sign in, usually everyone in your company.
+
+Copy the client ID, client secret, and the authorization, token and key (JWKS) endpoints.
+
+### 3. Write the secrets file
+
+Create `secrets.env` in the repository root. It is git-ignored; never commit it.
+
+```sh
+ACCESS_CLIENT_ID=...
+ACCESS_CLIENT_SECRET=...
+ACCESS_AUTHORIZATION_URL=https://<team>.cloudflareaccess.com/cdn-cgi/access/sso/oidc/<id>/authorization
+ACCESS_TOKEN_URL=https://<team>.cloudflareaccess.com/cdn-cgi/access/sso/oidc/<id>/token
+ACCESS_JWKS_URL=https://<team>.cloudflareaccess.com/cdn-cgi/access/sso/oidc/<id>/jwks
+COOKIE_ENCRYPTION_KEY=<output of: openssl rand -hex 32>
+BUNDLE_URL_SIGNING_KEY=<output of: openssl rand -hex 32>
+```
+
+`COOKIE_ENCRYPTION_KEY` also signs in-chat confirmations, so rotating it cancels any that are pending.
+
+### 4. Set your company settings
+
+You can edit the `company` block in [`worker/cloudflare.config.ts`](worker/cloudflare.config.ts), or keep the settings out of git by exporting them before each deploy:
+
+```sh
+export SKILLSHARE_COMPANY_DOMAINS=acme.com                   # who can sign in and receive shares (comma-separated)
+export SKILLSHARE_ADMIN_EMAILS=it-lead@acme.com              # who can open /admin (aggregates only)
+export SKILLSHARE_INVITE_FROM=skillshare@acme.com            # invite sender; its domain must be onboarded to Email Service
+export SKILLSHARE_PUBLIC_URL=https://skillshare.acme.com     # the https origin people will use
+export SKILLSHARE_DOMAIN=skillshare.acme.com                 # custom domain to attach (optional)
+```
+
+If you use the environment variables, set them for **every** deploy. Without them, the deploy falls back to the `example.com` defaults in the config, and sign-in breaks.
+
+`PUBLIC_URL` is also the OAuth resource identifier, so changing it later signs everyone out.
+
+### 5. Deploy and migrate
+
+```sh
+cd worker
+pnpm run deploy --secrets-file ../secrets.env   # builds the panel, then runs cf deploy
+cf d1 list                                      # find the database ID of the "skillshare" D1 database
+cf d1 migrations apply <DATABASE_ID>            # rerun after any deploy that adds a migration
+```
+
+The first deploy creates the D1 database, the R2 bucket and the KV namespace, and uploads the secrets. Later deploys don't need `--secrets-file` unless a secret changes.
+
+### 6. Check it
+
+Open `https://<your-skillshare-host>/` and sign in. The landing page shows the MCP URL and how to install the CLI. Admins can open `/admin`.
+
+[`worker/README.md`](worker/README.md#deploying-for-a-company) has more detail on each step.
+
+## Connect your agents
+
+The MCP endpoint is `https://<your-skillshare-host>/mcp` (Streamable HTTP). Each client signs you in through Access the first time it connects.
+
+| Client | Connect | What you get |
+|---|---|---|
+| Claude Code | `claude mcp add --transport http skillshare https://<host>/mcp`, then `/mcp` to sign in | Tools. Your shared skills appear as `/skillshare:<skill>` (Claude Code's skills-over-MCP support is in beta). For skills on disk, install them with the CLI. |
+| claude.ai / Claude Desktop | Settings → Connectors → Add custom connector → `https://<host>/mcp` | Tools, skills over MCP (beta), and the control panel ("open my skillshare control panel") |
+| ChatGPT | Add a custom connector with `https://<host>/mcp` | Tools and the control panel. Skills are read inline with `use_skill_in_chat`. |
+| Codex, OpenCode, Pi | Add a remote (Streamable HTTP) MCP server with `https://<host>/mcp` | Tools. Install the CLI to put skills on disk. OpenCode has experimental skills over MCP behind the `mcp_skills` flag. |
+
+### Install the CLI
+
+```sh
+pnpm --filter @skillshare/cli build   # → cli/dist/skillshare.mjs, a single file that needs Node ≥ 20.3
+npm i -g ./cli                        # puts `skillshare` on PATH
+
+skillshare login --server https://<your-skillshare-host>
+skillshare search
+skillshare install @handle/skill-name --all-detected   # into every agent detected on this machine
+skillshare hooks install                               # check for updates when your agents start
+skillshare install-self-skill                          # teach your agents to use the CLI
+```
+
+See [`cli/README.md`](cli/README.md) for every command, the skill folder each client uses, and how updates work.
+
+## Develop
+
+```sh
+pnpm install
+pnpm typecheck   # every package
+pnpm test        # every package
+pnpm e2e         # real Worker (cf dev, dev auth, localhost) + the built CLI + MCP clients
+```
+
+To run the Worker locally without Access, use dev auth. See [Local development](worker/README.md#local-development).
+
+## Security notes
+
+- **Cloudflare account access.** Anyone with access to the Cloudflare account can read D1 and R2 directly, including private skills. Restrict account membership accordingly.
+- **Deleting a skill** removes it from skillshare only. Copies already installed on people's machines stay there.
+- **The panel's restricted tools.** Hiding the panel-only tools from the model is a convenience, not a security boundary. The server applies the same authorization and confirmations to panel calls as to the model's calls.
