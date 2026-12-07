@@ -5,6 +5,7 @@ import type { AppContext } from "../context.ts";
 import { manifestOf, readSkillFile, withinMcpLimits } from "../services/skill-files.ts";
 import { listedSkillsPage, recordSkillUse, visibleSkillVersion, type ListingPosition, type VisibleSkillVersion } from "../services/skill-list.ts";
 import { accessFor, parseFrontmatter, skillIdOf } from "../services/skills.ts";
+import { SKILLSHARE_SKILL_NAME, skillshareSkillFile } from "../services/skillshare-skill.ts";
 
 /**
  * The MCP Skills extension (SEP-2640, `io.modelcontextprotocol/skills`;
@@ -24,12 +25,20 @@ import { accessFor, parseFrontmatter, skillIdOf } from "../services/skills.ts";
  *   all, with a log line. They stay available through the tools and the CLI.
  * - Reading a version's `SKILL.md` records the reader in `skill_uses`
  *   (owners excluded).
+ * - Built-in: `skill://<host>/_builtin/skillshare/SKILL.md`, the skillshare
+ *   skill itself (docs/SPEC.md §15; src/services/skillshare-skill.ts). It is
+ *   always first in every signed-in user's list (skill_list_prefs don't apply),
+ *   read-only, a single file, its digest computed from the filled content,
+ *   and its reads are not counted. `_builtin` can't be a handle (handles are
+ *   `[a-z0-9-]`), and nothing else under it resolves.
  */
 
 export const SKILLS_PAGE_SIZE = 100;
 /** `ttlMs` for every skills result (lists, entries, file reads). See README "Skills over MCP" for why reads aren't longer. */
 export const SKILLS_CACHE_TTL_MS = 60_000;
 const META_PREFIX = "io.skillshare/";
+/** First path segment of built-in skills. Never a handle: handles are `[a-z0-9-]`. */
+export const BUILTIN_NAMESPACE = "_builtin";
 
 export function skillBaseUri(origin: string): string {
 	return `skill://${new URL(origin).hostname}/`;
@@ -124,6 +133,23 @@ export function skillEntry(ctx: AppContext, base: string, skill: VisibleSkillVer
 	};
 }
 
+/** The built-in skillshare skill's entry for `origin` (one file: its filled SKILL.md). */
+export async function builtinSkillEntry(origin: string): Promise<Skill> {
+	const file = await skillshareSkillFile(origin);
+	const uri = `${skillBaseUri(origin)}${BUILTIN_NAMESPACE}/${SKILLSHARE_SKILL_NAME}/SKILL.md`;
+	return {
+		uri,
+		frontmatter: file.frontmatter as Skill["frontmatter"],
+		resources: [{ uri, digest: `sha256:${file.sha256}`, size: file.size }],
+		_meta: { [`${META_PREFIX}builtin`]: true },
+	};
+}
+
+/** Whether a parsed skill URI is the built-in skillshare skill's SKILL.md (the only thing under `_builtin`). */
+function isBuiltinSkillMd(parsed: { namespace: string; name: string; path: string }): boolean {
+	return parsed.namespace === BUILTIN_NAMESPACE && parsed.name === SKILLSHARE_SKILL_NAME && parsed.path === "SKILL.md";
+}
+
 /**
  * The `SkillSource` for one request. `context()` returns the signed-in user's
  * AppContext (it throws if the account no longer exists).
@@ -134,10 +160,17 @@ export function skillshareSkillSource(context: () => Promise<AppContext>): Skill
 		const ctx = await context();
 		const base = skillBaseUri(ctx.origin);
 		const parsed = parseSkillUri(base, uri);
-		if (!parsed) return null;
+		if (!parsed || parsed.namespace === BUILTIN_NAMESPACE) return null;
 		const skill = await visibleSkillVersion(ctx, parsed.namespace, parsed.name);
 		if (!skill || !withinMcpLimits(manifestOf(skill.version))) return null;
 		return { ctx, base, skill, path: parsed.path };
+	}
+
+	/** The built-in entry if `uri` names it (for the signed-in user only), else undefined. */
+	async function builtin(uri: string): Promise<{ ctx: AppContext } | undefined> {
+		const ctx = await context();
+		const parsed = parseSkillUri(skillBaseUri(ctx.origin), uri);
+		return parsed && isBuiltinSkillMd(parsed) ? { ctx } : undefined;
 	}
 
 	return {
@@ -146,16 +179,22 @@ export function skillshareSkillSource(context: () => Promise<AppContext>): Skill
 			const base = skillBaseUri(ctx.origin);
 			const page = await listedSkillsPage(ctx, { after: positionOf(cursor), limit: SKILLS_PAGE_SIZE });
 			const skills = page.items.map((skill) => skillEntry(ctx, base, skill)).filter((entry): entry is Skill => entry !== null);
+			// The built-in skill leads the first page, whatever the user's list prefs.
+			if (cursor === undefined) skills.unshift(await builtinSkillEntry(ctx.origin));
 			return page.next ? { skills, nextCursor: cursorOf(page.next) } : { skills };
 		},
 
 		async get(uri) {
+			const own = await builtin(uri);
+			if (own) return builtinSkillEntry(own.ctx.origin);
 			const found = await resolve(uri);
 			if (!found || found.path !== "SKILL.md") return undefined;
 			return skillEntry(found.ctx, found.base, found.skill) ?? undefined;
 		},
 
 		async read(uri): Promise<SkillReadResult | undefined> {
+			const own = await builtin(uri);
+			if (own) return { text: (await skillshareSkillFile(own.ctx.origin)).text, mimeType: "text/markdown" };
 			const found = await resolve(uri);
 			if (!found) return undefined;
 			const file = await readSkillFile(found.ctx, found.skill, found.path);

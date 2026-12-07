@@ -16,6 +16,19 @@ src/styles.css       host style variables with light/dark fallbacks
 test/                vitest: reducer, result parsing, controller with a fake host
 ```
 
+## Where it runs
+
+- In MCP Apps hosts (claude.ai, Claude Desktop, ChatGPT, VS Code, …) via
+  `open_control_panel` → `ui://skillshare/control-panel`.
+- On the Worker's own **Account** page (`/account`, docs/SPEC.md §15), which is
+  a minimal MCP Apps host: the same `dist/control-panel.html`, unchanged, in a
+  `sandbox="allow-scripts"` srcdoc iframe, with a small postMessage bridge that
+  forwards tool calls to `POST /account/tools/call` and opens confirmation
+  pages in a new tab. See "Home, Account and the embedded control panel" in
+  [`worker/README.md`](../worker/README.md). The View needs nothing special for
+  it: it only uses `ui/initialize`, `tools/call`, `ui/open-link` and size
+  notifications, which that bridge implements.
+
 ## Build and how the Worker gets it
 
 `pnpm --filter @skillshare/panel build` writes **`dist/control-panel.html`**:

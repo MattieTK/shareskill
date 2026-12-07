@@ -4,7 +4,8 @@ import { isAdminEmail } from "../../config.ts";
 import type { User } from "../../context.ts";
 import { getAdminStats, type AdminStats } from "../../services/admin.ts";
 import type { WebEnv } from "../app.ts";
-import { errorPage, html, htmlResponse, page, raw, type SafeHtml } from "../html.ts";
+import { errorPage, html, raw, type SafeHtml } from "../html.ts";
+import { navFor, shellResponse } from "../layout.ts";
 
 /**
  * /admin: aggregate-only admin panel (docs/SPEC.md §1, §9.3), and the same
@@ -31,7 +32,7 @@ async function gate(request: Request, env: Env, json: boolean): Promise<Gate> {
 admin.get("/admin", async (c) => {
 	const result = await gate(c.req.raw, c.env, false);
 	if (!result.ok) return result.response;
-	return htmlResponse(page("Admin", renderAdmin(await result.stats(), result.user)));
+	return shellResponse({ title: "Admin", nav: navFor(c.env, result.user, "admin"), body: renderAdmin(await result.stats(), result.user), wide: true });
 });
 
 admin.get("/admin/stats.json", async (c) => {
@@ -46,7 +47,6 @@ admin.get("/admin/stats.json", async (c) => {
 // Rendering
 
 const ADMIN_STYLES = `
-main{max-width:64rem}
 .stats{display:grid;grid-template-columns:repeat(auto-fill,minmax(9.5rem,1fr));gap:.75rem;margin:1rem 0}
 .stat{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:.8rem 1rem}
 .stat .n{display:block;font-size:1.5rem;font-weight:650;font-variant-numeric:tabular-nums;line-height:1.2}

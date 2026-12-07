@@ -1,7 +1,8 @@
 import { mkdir, readFile, stat, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { parseSkillMd } from "@skillshare/core";
+import { fillPlaceholders, parseSkillMd } from "@skillshare/core";
+import selfSkillSource from "../../skills/skillshare/SKILL.md";
 import { saveConfig } from "../src/config.ts";
 import { MARKER_FILE, rewriteSkillName } from "../src/install.ts";
 import { readLockfile } from "../src/lockfile.ts";
@@ -159,17 +160,47 @@ describe("install", () => {
     expect(r.json.error.hint).toContain("skillshare login");
   });
 
-  it("install-self-skill writes a spec-valid skill and is idempotent", async () => {
+  it("install-self-skill writes a spec-valid skill, filled for the server, and is idempotent", async () => {
     const ctx = await makeCtx();
     for (let i = 0; i < 2; i++) {
-      const r = await cli(ctx, "install-self-skill", "--client", "pi", "--json");
+      const r = await cli(ctx, "install-self-skill", "--client", "pi", "--server", "https://skills.example.com", "--json");
       expect(r.code, r.stdout + r.stderr).toBe(0);
+      expect(r.json.server).toBe("https://skills.example.com");
     }
     const text = await readFile(join(ctx.home, ".pi/agent/skills/skillshare/SKILL.md"), "utf8");
     const { validateSkillMd } = await import("@skillshare/core");
     const v = validateSkillMd(text, { expectedName: "skillshare" });
     expect(v.errors).toEqual([]);
+    expect(text).toBe(fillPlaceholders(selfSkillSource, "https://skills.example.com"));
+    expect(text).not.toContain("{{");
     expect(text).toContain("--json");
+  });
+
+  it("install-self-skill fills in the logged-in server and writes into every detected client's folder", async () => {
+    const ctx = await makeCtx();
+    await saveConfig(ctx, loggedInConfig(server));
+    await mkdir(join(ctx.home, ".claude"), { recursive: true });
+    await mkdir(join(ctx.home, ".pi/agent"), { recursive: true });
+    const r = await cli(ctx, "install-self-skill", "--json");
+    expect(r.code, r.stdout + r.stderr).toBe(0);
+    expect(r.json.installed.map((i: { client: string; path: string }) => [i.client, i.path])).toEqual([
+      ["claude-code", join(ctx.home, ".claude/skills/skillshare")],
+      ["pi", join(ctx.home, ".pi/agent/skills/skillshare")],
+    ]);
+    const expected = fillPlaceholders(selfSkillSource, server.url);
+    for (const dir of [".claude/skills/skillshare", ".pi/agent/skills/skillshare"]) {
+      expect(await readFile(join(ctx.home, dir, "SKILL.md"), "utf8")).toBe(expected);
+      expect(await pathExists(join(ctx.home, dir, MARKER_FILE))).toBe(true);
+    }
+    expect(await pathExists(join(ctx.home, ".agents/skills/skillshare"))).toBe(false);
+  });
+
+  it("install-self-skill needs a server to fill in", async () => {
+    const ctx = await makeCtx();
+    const r = await cli(ctx, "install-self-skill", "--client", "pi", "--json");
+    expect(r.code).toBe(4);
+    expect(r.json.error).toMatchObject({ code: "no_server", hint: expect.stringContaining("--server") });
+    expect(await pathExists(join(ctx.home, ".pi/agent/skills/skillshare"))).toBe(false);
   });
 });
 

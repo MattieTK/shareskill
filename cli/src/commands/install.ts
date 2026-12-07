@@ -1,6 +1,7 @@
-import { sha256Hex } from "@skillshare/core";
+import { fillPlaceholders, sha256Hex } from "@skillshare/core";
 import { resolve } from "node:path";
-import selfSkillMd from "../../skill/skillshare/SKILL.md";
+// The single source of the skillshare skill (docs/SPEC.md §15), bundled as text at build time.
+import selfSkillSource from "../../../skills/skillshare/SKILL.md";
 import { chooseClients, parseClientList, planTargets, projectRoot, type PlannedTarget, type ResolvedClient, type Scope } from "../clients/index.ts";
 import { loadConfig } from "../config.ts";
 import { confirmPrompt, type Ctx } from "../context.ts";
@@ -157,13 +158,31 @@ export async function listInstalled(c: Cmd): Promise<void> {
 
 export const SELF_SKILL_ID = "builtin:skillshare";
 
-/** Installs the bundled `skillshare` skill (teaches agents, especially Pi, to use this CLI). */
+/**
+ * The bundled skillshare skill with its `{{ORIGIN}}`/`{{MCP_URL}}`/`{{HOST}}`
+ * placeholders filled for `server` (same filler as the Worker).
+ */
+export function selfSkillMarkdown(server: string): string {
+  return fillPlaceholders(selfSkillSource, server);
+}
+
+/**
+ * Installs the bundled `skillshare` skill (teaches agents to use skillshare
+ * over MCP and through this CLI). The skill names the server, so one must be
+ * known: from `--server`, `SKILLSHARE_SERVER`, or the one you logged in to.
+ */
 export async function installSelfSkill(c: Cmd): Promise<void> {
   const localName = str(c.values, "as") ?? "skillshare";
   checkLocalName(localName);
-  await config(c); // validates config early
+  const cfg = await config(c); // validates config early
+  if (!cfg.server) {
+    throw new CliError("no_server", "The skillshare skill names your skillshare server, and none is configured.", {
+      exitCode: EXIT.AUTH,
+      hint: "Run `skillshare login --server https://<your skillshare server>` first, or pass `--server <url>`.",
+    });
+  }
   const { targets, scope } = await resolveTargets(c, localName, []);
-  const data = new TextEncoder().encode(selfSkillMd);
+  const data = new TextEncoder().encode(selfSkillMarkdown(cfg.server));
   const marker: Marker = { id: SELF_SKILL_ID, version: 0, sha256: await sha256Hex(data), installed_at: new Date(c.ctx.now()).toISOString() };
   if (localName !== "skillshare") marker.local_name = localName;
   const paths = [...new Set(targets.map((t) => t.path))];
@@ -177,9 +196,10 @@ export async function installSelfSkill(c: Cmd): Promise<void> {
   } finally {
     await removeTree(staged);
   }
-  c.out.line(`Installed the skillshare skill (CLI ${VERSION}) for:`);
+  c.out.line(`Installed the skillshare skill (CLI ${VERSION}, server ${cfg.server}) for:`);
   describePlanLines(c, targets);
-  c.out.data({ installed: targets.map((t) => ({ client: t.client.id, scope, path: t.path, shared_with: t.sharedWith })) });
+  c.out.line("Start a new agent session (or reload skills) to pick it up.");
+  c.out.data({ server: cfg.server, installed: targets.map((t) => ({ client: t.client.id, scope, path: t.path, shared_with: t.sharedWith })) });
 }
 
 function describePlanLines(c: Cmd, targets: PlannedTarget[]): void {

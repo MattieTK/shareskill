@@ -40,7 +40,7 @@ export async function withConfirmation<T extends object>(
       throw new CliError("confirmation_required", message, {
         exitCode: EXIT.CONFIRMATION_PENDING,
         details: resume,
-        hint: `Ask the user to open ${url} and confirm, then re-run the same command with --confirmation ${id}.`,
+        hint: `Ask the user to open ${url} and confirm, then re-run the same command with --confirmation=${id}.`,
       });
     }
     out.progress(`Confirmation needed: ${message}`);
@@ -77,7 +77,7 @@ async function waitForConfirmation(api: Api, id: string, url: string): Promise<v
       throw new CliError("confirmation_pending", "Still waiting for confirmation; giving up for now.", {
         exitCode: EXIT.CONFIRMATION_PENDING,
         details: { confirmation_id: id, url },
-        hint: `Confirm at ${url}, then re-run the same command with --confirmation ${id}.`,
+        hint: `Confirm at ${url}, then re-run the same command with --confirmation=${id}.`,
       });
     }
     await ctx.sleep(ctx.confirmationPollMs);

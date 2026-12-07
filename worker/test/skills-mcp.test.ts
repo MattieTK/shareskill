@@ -24,10 +24,15 @@ async function skillsFor(user: TestUser): Promise<{ mcp: V2Client; skills: Skill
 	return { mcp, skills: new SkillsClient(mcp.client) };
 }
 
+const BUILTIN_URI = `skill://${HOST}/_builtin/skillshare/SKILL.md`;
+const isBuiltin = (entry: { _meta?: Record<string, unknown> }) => entry._meta?.["io.skillshare/builtin"] === true;
+
+/** The user's listed skills, without the built-in skillshare skill (which every list has; asserted separately). */
 async function listedIds(user: TestUser): Promise<string[]> {
 	const { skills } = await skillsFor(user);
 	const { skills: entries } = await skills.list();
-	return entries.map((entry) => entry._meta?.["io.skillshare/id"] as string).sort();
+	expect(entries.filter(isBuiltin).map((entry) => entry.uri)).toEqual([BUILTIN_URI]);
+	return entries.filter((entry) => !isBuiltin(entry)).map((entry) => entry._meta?.["io.skillshare/id"] as string).sort();
 }
 
 async function uuidOf(id: string): Promise<string> {
@@ -67,8 +72,8 @@ describe("skills extension: end to end with the v2 client", () => {
 		expect(skills.supported).toBe(true);
 		const listing = await skills.list();
 		expect(listing).toMatchObject({ ttlMs: 60_000, cacheScope: "private", invalid: [] });
-		expect(listing.skills).toHaveLength(1);
-		const entry = listing.skills[0]!;
+		expect(listing.skills.map((skill) => skill.uri)).toEqual([BUILTIN_URI, uri(id)]);
+		const entry = listing.skills[1]!;
 		expect(entry.uri).toBe(uri(id));
 		expect(entry.frontmatter).toEqual({ name: "deploy-checklist", description: "Helps with deploy-checklist tasks in a predictable way." });
 		expect(entry._meta).toEqual({
@@ -105,7 +110,7 @@ describe("skills extension: end to end with the v2 client", () => {
 
 		// The owner lists it too (own skills are listed by default), as access "owner".
 		const own = await skillsFor(owner);
-		expect((await own.skills.list()).skills.map((s) => s._meta?.["io.skillshare/access"])).toEqual(["owner"]);
+		expect((await own.skills.list()).skills.filter((s) => !isBuiltin(s)).map((s) => s._meta?.["io.skillshare/access"])).toEqual(["owner"]);
 		await mcp.close();
 	});
 
@@ -115,7 +120,7 @@ describe("skills extension: end to end with the v2 client", () => {
 		const session = await McpTestSession.connect(owner.token);
 		expect(session.initializeResult).toMatchObject({ capabilities: { extensions: { "io.modelcontextprotocol/skills": {} } } });
 		const listing = await session.request("skills/list");
-		expect(listing.result).toMatchObject({ skills: [{ uri: uri("@ext-legacy/legacy-listed") }] });
+		expect(listing.result).toMatchObject({ skills: [{ uri: BUILTIN_URI }, { uri: uri("@ext-legacy/legacy-listed") }] });
 		expect(listing.result).not.toHaveProperty("ttlMs");
 		const read = await session.request("resources/read", { uri: uri("@ext-legacy/legacy-listed") });
 		expect(read.result).toMatchObject({ contents: [{ uri: uri("@ext-legacy/legacy-listed"), text: expect.stringContaining("name: legacy-listed") }] });

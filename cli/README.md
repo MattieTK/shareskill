@@ -7,7 +7,7 @@ The command-line client for skillshare (see [`docs/SPEC.md`](../docs/SPEC.md) §
 - keep installed skills up to date
 - publish, share, transfer and delete your own skills
 
-For Pi it is the main interface; Pi now has MCP too (see the client table). The CLI ships a `skillshare` skill that teaches agents how to drive it.
+For Pi it is the main interface; Pi now has MCP too (see the client table). The CLI ships the `skillshare` skill that teaches agents how to use skillshare (over MCP and through this CLI); `install-self-skill` installs it.
 
 ## Install
 
@@ -26,7 +26,7 @@ Then:
 ```sh
 skillshare login --server https://skills.example.com
 skillshare hooks install          # check for updates when your agents start
-skillshare install-self-skill     # teach your agents (Pi especially) to use the CLI
+skillshare install-self-skill     # teach your agents to use skillshare (MCP tools and this CLI)
 ```
 
 ## Commands
@@ -55,7 +55,7 @@ Every command prints human-readable output by default. With `--json`, stdout car
 | `clients` | Detected clients, their skill directories, the directories they also read, and hook status |
 | `hooks install\|uninstall [--client c…]` | Wires `skillshare sync` into each client's session start |
 | `sync [--hook <client>]` | Quiet update check for hooks. Always exits 0 and gives up after 3 s |
-| `install-self-skill [--client c…] [--project] [--as name]` | Installs the bundled `skill/skillshare/SKILL.md` |
+| `install-self-skill [--client c…\|--all-detected] [--project] [--as name]` | Installs the `skillshare` skill into each chosen client (default: the detected ones; shared folders get one copy). The skill is the repo's `skills/skillshare/SKILL.md`, bundled at build time, with `{{ORIGIN}}`/`{{MCP_URL}}`/`{{HOST}}` filled in for the configured server: `--server`, else `SKILLSHARE_SERVER`, else the server you logged in to. With none of those it stops with `no_server` (exit 4) instead of writing a skill without a server. Re-running replaces the copy it installed (e.g. after a CLI upgrade or a server change) |
 
 Skill ids look like `@handle/skill-name`. The leading `@` is optional.
 
@@ -66,7 +66,7 @@ Skill ids look like `@handle/skill-name`. The leading `@` is optional.
 | 0 | ok |
 | 1 | error |
 | 2 | usage error |
-| 3 | **confirmation pending** (timed out waiting, or `--no-wait`); re-run with `--confirmation <id>` |
+| 3 | **confirmation pending** (timed out waiting, or `--no-wait`); re-run with `--confirmation=<id>` |
 | 4 | not signed in, or the session expired |
 | 5 | publish blocked (validation errors or unacknowledged secret findings) |
 | 6 | install conflict (the target folder is not ours, or belongs to another skill) |
@@ -84,11 +84,11 @@ Some actions need a confirmation:
 
 When the server answers `{confirmation_required}` (HTTP 202), the CLI prints the URL and tries to open the browser (`open` on macOS, `xdg-open` on Linux, `cmd /c start` on Windows; never with `--no-browser` or `SKILLSHARE_NO_BROWSER=1`). It then polls `GET /api/v1/confirmations/:id` every 2 s for up to 10 minutes and retries the original request (same body) with `confirmation_id`. If the user pressed Cancel, the command fails with `confirmation_cancelled` (exit 1), both when polling sees `cancelled` and when a retry with that `--confirmation` id gets the server's `{cancelled: true}`.
 
-For agents, `--no-wait` exits right away with code 3 and puts `{confirmation_id, url}` in `error.details`. After the user confirms in the browser, re-run the same command with `--confirmation <id>`.
+For agents, `--no-wait` exits right away with code 3 and puts `{confirmation_id, url}` in `error.details`. After the user confirms in the browser, re-run the same command with `--confirmation=<id>`.
 
 ## Clients and skill directories
 
-Every path below was checked on **2026-12-07**. The same sources are cited next to each entry in [`src/clients/registry.ts`](src/clients/registry.ts).
+Every path below was checked on **2026-12-07**. The same sources are cited next to each entry in the client table, [`packages/core/src/clients.ts`](../packages/core/src/clients.ts). It lives in `@skillshare/core` (paths only, no Node APIs) so the Worker's `setup_skillshare` MCP tool tells agents the same folders; [`src/clients/registry.ts`](src/clients/registry.ts) binds it to the real home, environment and `node:path`.
 
 | Client | User scope (install target) | Project scope | Also reads | Detected by | Sources |
 |---|---|---|---|---|---|

@@ -1,7 +1,9 @@
 /**
- * Minimal server-rendered HTML for browser pages (landing, consent, login,
- * and later /admin and /confirm). No external scripts or styles; inline CSS
- * with a dark-mode-aware palette (docs/SPEC.md §9.3).
+ * Minimal server-rendered HTML for browser pages (home, account, consent,
+ * login, /admin, /confirm). No external scripts or styles; inline CSS with a
+ * dark-mode-aware palette (docs/SPEC.md §9.3). Pages that need JavaScript
+ * (src/web/layout.ts) inline it and allow exactly those scripts by hash in
+ * the CSP (`CspOptions`); every other page allows no script at all.
  *
  *   return htmlResponse(page("Title", html`<p>Hello ${name}</p>`));
  *
@@ -47,7 +49,7 @@ export function html(strings: TemplateStringsArray, ...values: Interpolation[]):
 	return new SafeHtml(out);
 }
 
-const STYLES = `
+export const BASE_STYLES = `
 :root{color-scheme:light dark;--bg:#fafaf9;--fg:#1c1917;--muted:#57534e;--card:#fff;--border:#e7e5e4;--accent:#c2410c;--accent-fg:#fff;--warn-bg:#fef3c7;--warn-fg:#78350f;--code:#f5f5f4}
 @media (prefers-color-scheme:dark){:root{--bg:#1c1917;--fg:#f5f5f4;--muted:#a8a29e;--card:#292524;--border:#44403c;--accent:#fb923c;--accent-fg:#1c1917;--warn-bg:#422006;--warn-fg:#fde68a;--code:#0c0a09}}
 *{box-sizing:border-box}
@@ -75,17 +77,41 @@ export function page(title: string, body: SafeHtml): SafeHtml {
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="same-origin">
 <title>${title === "skillshare" ? title : `${title} · skillshare`}</title>
-<style>${raw(STYLES)}</style>
+<style>${raw(BASE_STYLES)}</style>
 </head>
 <body><main>${body}</main></body>
 </html>`;
 }
 
-/** Security headers for every HTML page: no framing, no scripts, no caching. */
-export function htmlHeaders(extra?: HeadersInit): Headers {
+/**
+ * Per-page CSP additions. By default a page may run no script and make no
+ * requests. `scriptHashes` (`'sha256-…'` sources from `scriptHash()`) allows
+ * exactly those inline scripts; `connectSelf` allows fetch() to this origin.
+ *
+ * Note that a `srcdoc` iframe inherits this policy: the account page's
+ * embedded control panel runs only because its inline script's hash is listed
+ * too, and the panel can't load anything from the network (default-src
+ * 'none' also covers frame-src, so it can't navigate itself elsewhere).
+ */
+export interface CspOptions {
+	scriptHashes?: string[];
+	connectSelf?: boolean;
+}
+
+export function contentSecurityPolicy(options: CspOptions = {}): string {
+	const directives = ["default-src 'none'"];
+	if (options.scriptHashes?.length) directives.push(`script-src ${options.scriptHashes.join(" ")}`);
+	directives.push("style-src 'unsafe-inline'", "img-src 'self' data:");
+	if (options.connectSelf) directives.push("connect-src 'self'");
+	directives.push("form-action 'self' http: https:", "frame-ancestors 'none'", "base-uri 'none'");
+	return directives.join("; ");
+}
+
+/** Security headers for every HTML page: no framing, no scripts unless hashed in, no caching. */
+export function htmlHeaders(extra?: HeadersInit, csp?: CspOptions): Headers {
 	const headers = new Headers(extra);
 	headers.set("Content-Type", "text/html; charset=utf-8");
-	headers.set("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'; img-src 'self' data:; form-action 'self' http: https:; frame-ancestors 'none'; base-uri 'none'");
+	headers.set("Content-Security-Policy", contentSecurityPolicy(csp));
 	headers.set("X-Frame-Options", "DENY");
 	headers.set("X-Content-Type-Options", "nosniff");
 	// Not "no-referrer": with it, browsers send `Origin: null` on same-origin form
@@ -96,8 +122,25 @@ export function htmlHeaders(extra?: HeadersInit): Headers {
 	return headers;
 }
 
-export function htmlResponse(body: SafeHtml, init: { status?: number; headers?: HeadersInit } = {}): Response {
-	return new Response(body.value, { status: init.status ?? 200, headers: htmlHeaders(init.headers) });
+export function htmlResponse(body: SafeHtml, init: { status?: number; headers?: HeadersInit; csp?: CspOptions } = {}): Response {
+	return new Response(body.value, { status: init.status ?? 200, headers: htmlHeaders(init.headers, init.csp) });
+}
+
+const encoder = new TextEncoder();
+const hashCache = new Map<string, Promise<string>>();
+
+/** The CSP source (`'sha256-…'`) that allows an inline `<script>` with exactly this text. Cached per text. */
+export function scriptHash(text: string): Promise<string> {
+	let hash = hashCache.get(text);
+	if (!hash) {
+		hash = crypto.subtle.digest("SHA-256", encoder.encode(text)).then((digest) => {
+			let binary = "";
+			for (const byte of new Uint8Array(digest)) binary += String.fromCharCode(byte);
+			return `'sha256-${btoa(binary)}'`;
+		});
+		hashCache.set(text, hash);
+	}
+	return hash;
 }
 
 /** A small error page. */

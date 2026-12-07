@@ -158,6 +158,7 @@ Results are `{errors[], warnings[]}`, each with a `code`, `message` and `path`.
 | `delete_skill(id)` | requires confirmation. The response says installed copies are not removed |
 | `check_updates(installed: [{id, version}])` | returns newer versions with changelog and a file-level diff summary |
 | `skill_stats(id?)` | owner only: install counts by version and client |
+| `setup_skillshare(client?: 'claude-code'\|'codex'\|'opencode'\|'pi'\|'other')` | read-only (§15): the skillshare skill's SKILL.md filled in for this server, the folder to save it in for that client (from the client table in `@skillshare/core`; `other`/omitted lists every client's folder plus `~/.agents/skills`), whether the client already gets it over MCP, how to install the CLI (`skillshare install-self-skill`), and a reminder to start a new session |
 
 **Confirmation flow.**
 1. If the client declared elicitation capability, use `elicitation/create` with a clear yes/no message.
@@ -267,7 +268,7 @@ Provide `.dev.vars.example`. Never commit real secrets.
 
 ## 13. v1.1: Skills over MCP (SEP-2640) and the move to the v2 MCP SDK
 
-Goal: a colleague who connects only the MCP server, with no CLI, gets the skills shared with them as native skills in clients that support the MCP Skills extension. Today that is Claude Code and claude.ai (beta) and OpenCode (experimental flag); ChatGPT and Codex have it planned, and Pi isn't listed. The CLI install path stays as it is for every other client and for offline use.
+Goal: a colleague who connects only the MCP server, with no CLI, gets the skills shared with them as native skills in clients that support the MCP Skills extension. Today that is Claude Code and claude.ai (beta) and OpenCode (experimental flag); ChatGPT, Codex and Pi don't support it yet (as of 2026-12-07; see `worker/src/web/onboarding/clients.ts` for per-client status and sources). The CLI install path stays as it is for every other client and for offline use.
 
 Normative references:
 - the extension spec: https://skills.extensions.modelcontextprotocol.io/specification/beta/skills
@@ -368,3 +369,29 @@ Terminal clients such as Claude Code won't render it; there, the tools remain th
 ### 14.3 Not in scope
 - Changing auto-update settings: they live in each machine's CLI lockfile, not on the server.
 - Admin aggregates in the panel: admin stays at `/admin`.
+
+## 15. v1.2: onboarding home, account page and the skillshare skill
+
+- **Navigation.** Signed-in pages share a header with two main screens: **Get started** (`/`) and **Account** (`/account`). There is also an **Admin** link for `ADMIN_EMAILS` and a sign-out button.
+  - Signed out, `/` shows a short introduction and a **Sign in** button. In Access for SaaS mode the button goes to `/login?return_to=/`. In Managed OAuth (edge) mode, Access has already signed the user in.
+- **Get started (`/`).** Onboarding tailored to the user's harness. There is a tab (or segmented control) per client from `worker/src/web/onboarding/clients.ts`: Claude Code, Claude (claude.ai and Desktop), Codex, OpenCode, Pi and ChatGPT.
+  - Each tab shows numbered steps with copyable commands and config. The real MCP URL and origin are filled in, and each tab says what the user gets there: skills over MCP, the control panel, CLI installs.
+  - The page also has a **generic prompt** to paste into any agent. It tells the agent to connect the MCP server, have the user sign in, and call `setup_skillshare` to install the skillshare skill.
+  - It also covers installing the CLI, and offers a download of the skillshare skill (`/skills/skillshare/SKILL.md`, which needs a signed-in session).
+  - Remember the selected tab per browser, in `localStorage` wrapped in try/catch.
+- **Account (`/account`).**
+  - The profile: email, handle, display name, admin badge, sign-in mode.
+  - Counts: skills owned, shared with me, company skills, installs and MCP users.
+  - The **control panel** (the §14 View), embedded and hosted by the page itself. This gives terminal-only users (Claude Code, Codex) the same controls in the browser.
+  - The page acts as a minimal MCP Apps host: a sandboxed iframe (`sandbox="allow-scripts"`, no `allow-same-origin`, panel HTML via `srcdoc`), plus a bridge that forwards the View's tool calls to `POST /account/tools/call`.
+  - That endpoint requires the browser session (or Access edge identity), a same-origin POST and a CSRF token bound to the session. It accepts only an allowlist of tools: `panel_snapshot`, `share_skill`, `unshare_skill`, `set_skill_listed`, `transfer_skill`, `respond_to_transfer`, `list_transfers` and `delete_skill`.
+  - It runs those tools' handlers with the same ToolContext as MCP (no elicitation, so confirmations use the URL flow). **Nothing a browser call does may skip a confirmation**, and the iframe gets no other capability.
+- **The skillshare skill.**
+  - **Source.** A single file, `skills/skillshare/SKILL.md`, at the repo root. It uses `{{ORIGIN}}`/`{{MCP_URL}}` placeholders where it needs the server, and it is filled in when served.
+  - **Content.** How to use skillshare from an agent: find, inspect, install and use colleagues' skills; publish, share, unshare, transfer and delete, only when the user asks. It covers both MCP tools (preferred when connected) and the CLI (`--json`), plus the rules on untrusted content and confirmations.
+  - **Shipped four ways:**
+    1. As a built-in entry in the skills extension listing, always listed, at `skill://<host>/_builtin/skillshare/SKILL.md`. `_builtin` can't collide with a handle, because handles are `[a-z0-9-]`. It is read-only, and its digest is computed when served.
+    2. Through a new MCP tool `setup_skillshare(client?)`, which returns the filled SKILL.md and the exact folder to save it in for that client (from the CLI's client table), plus how to install the CLI. It is read-only.
+    3. As `GET /skills/skillshare/SKILL.md` on the web (needs a session).
+    4. By the CLI's `install-self-skill`, which bundles the same file at build time and fills the placeholders from the configured server.
+- **Every guide is verified.** Each client's steps are checked against its current docs, and `sources` and `verifiedOn` are recorded for each.

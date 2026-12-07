@@ -22,7 +22,6 @@
   "description": "skillshare CLI: install, update and publish Agent Skills from your company registry",
   "files": [
     "dist",
-    "skill",
     "README.md"
   ],
   "engines": {
