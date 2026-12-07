@@ -4,6 +4,7 @@ import { normalizeEmail } from "../config.ts";
 import type { AppContext } from "../context.ts";
 import { all, batch, first, newId, nowIso, stmt, type TransferRow, type TransferStatus } from "../db.ts";
 import { AppError } from "../errors.ts";
+import { collectExecutedConfirmation } from "./confirmations.ts";
 import { sendTransferNotification, type NotificationStatus } from "./invites.ts";
 import {
 	auditIf,
@@ -114,6 +115,17 @@ async function cancelRow(ctx: AppContext, row: TransferRow, reason: string): Pro
 	return (update?.meta.changes ?? 0) === 1;
 }
 
+/** Cancels an `awaiting_sender` transfer when the sender clicks Cancel on the confirmation page. */
+export async function cancelSenderTransfer(ctx: AppContext, transferId: string): Promise<void> {
+	const row = await first<TransferRow>(
+		ctx.db,
+		"SELECT * FROM transfers WHERE id = ? AND from_user = ? AND status = 'awaiting_sender'",
+		transferId,
+		ctx.user.id,
+	);
+	if (row) await cancelRow(ctx, row, "sender_declined");
+}
+
 /**
  * transfer_skill / POST /skills/:ns/:name/transfer. Owner only; the recipient
  * must be a company address other than yourself. Needs a `transfer.send`
@@ -124,9 +136,18 @@ export async function transferSkill(
 	input: { id: string; to_email: string; confirmation_id?: string; elicit?: Elicit },
 ): Promise<TransferSkillResult | ConfirmationRequiredResult | CancelledResult> {
 	await expireStaleTransfers(ctx);
-	const skill = await loadOwnedSkill(ctx, input.id);
 	const [toEmail] = normalizeCompanyEmails(ctx.env, [input.to_email]);
 	if (!toEmail) throw new AppError("invalid_request", "to_email is required");
+	if (input.confirmation_id !== undefined) {
+		const collected = await collectExecutedConfirmation<TransferSkillResult>(
+			ctx,
+			input.confirmation_id,
+			"transfer.send",
+			(p) => p.skill === input.id && p.to_email === toEmail,
+		);
+		if (collected) return collected;
+	}
+	const skill = await loadOwnedSkill(ctx, input.id);
 	if (toEmail === ctx.user.email) throw new AppError("invalid_request", "You already own this skill; choose someone else to transfer it to.");
 	const skillId = skillIdOf(skill);
 

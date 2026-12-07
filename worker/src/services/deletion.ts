@@ -3,6 +3,7 @@ import { audit } from "../audit.ts";
 import type { AppContext } from "../context.ts";
 import { all, batch, first, nowIso, stmt } from "../db.ts";
 import { AppError } from "../errors.ts";
+import { collectExecutedConfirmation } from "./confirmations.ts";
 import { auditIf, confirmationGate, skillIdOf, type CancelledResult, type ConfirmationRequiredResult, type Elicit } from "./sharing.ts";
 import { loadOwnedSkill } from "./skill-access.ts";
 import { openTransfersOf } from "./transfers.ts";
@@ -25,6 +26,8 @@ export async function deleteSkill(
 	ctx: AppContext,
 	input: { id: string; confirmation_id?: string; elicit?: Elicit },
 ): Promise<DeleteSkillResult | ConfirmationRequiredResult | CancelledResult> {
+	const collected = await collectExecutedConfirmation<DeleteSkillResult>(ctx, input.confirmation_id, "skill.delete", (p) => p.skill === input.id);
+	if (collected) return collected;
 	const skill = await loadOwnedSkill(ctx, input.id);
 	const skillId = skillIdOf(skill);
 

@@ -63,9 +63,12 @@ describe("confirmation URL flow (REST + browser page)", () => {
 
 		const confirmed = await confirmInBrowser(required.url, user);
 		expect(confirmed.status).toBe(200);
-		expect(await confirmed.text()).toContain("Confirmed");
-		expect(await status(token, required.confirmation_id)).toBe("confirmed");
+		expect(await confirmed.text()).toContain("Done");
+		expect(await status(token, required.confirmation_id)).toBe("used");
+		// The delete has already taken effect without a second API call.
+		expect((await apiFetch(path, token)).status).toBe(404);
 
+		// A polling client (CLI / panel) that presents confirmation_id collects the result once.
 		const done = await apiFetch(path, token, jsonBody({ method: "DELETE", body: { confirmation_id: required.confirmation_id } }));
 		expect(done.status).toBe(200);
 		expect(await done.json()).toMatchObject({ deleted: true, id: skill.id, message: expect.stringContaining("not removed") });
@@ -132,7 +135,7 @@ describe("confirmation URL flow (REST + browser page)", () => {
 				confirmationId: required.confirmation_id,
 			}),
 		).rejects.toMatchObject({ code: "not_found" });
-		expect(await status(ownerToken, required.confirmation_id)).toBe("confirmed");
+		expect(await status(ownerToken, required.confirmation_id)).toBe("used");
 	});
 
 	it("rejects a confirmation used for a different payload or action", async () => {
@@ -154,11 +157,36 @@ describe("confirmation URL flow (REST + browser page)", () => {
 		);
 		expect(wrongAction.status).toBe(400);
 
-		// Still usable for the action it was given for.
-		expect(await status(token, required.confirmation_id)).toBe("confirmed");
+		// Still collectible once for the action it was given for.
+		expect(await status(token, required.confirmation_id)).toBe("used");
 		const ok = await apiFetch(`/api/v1/skills/${a.id.slice(1)}`, token, jsonBody({ method: "DELETE", body: { confirmation_id: required.confirmation_id } }));
 		expect(ok.status).toBe(200);
 		expect((await apiFetch(`/api/v1/skills/${b.id.slice(1)}/share`, token, jsonBody({ body: {} }))).status).toBe(200);
+	});
+
+	it("completes share.company and transfer.send directly on browser confirm", async () => {
+		const { token, user } = await signInUser(uniqueEmail("cf-direct"));
+		const recipient = await createUser(uniqueEmail("cf-direct-to"));
+		const skill = await createSkill(user, "direct-skill");
+		const base = `/api/v1/skills/${skill.id.slice(1)}`;
+
+		const shareReq = await apiFetch(`${base}/share`, token, jsonBody({ body: { visibility: "company" } }));
+		expect(shareReq.status).toBe(202);
+		const { confirmation_required: shareGate } = (await shareReq.json()) as ConfirmationRequired;
+		const sharePage = await confirmInBrowser(shareGate.url, user);
+		expect(sharePage.status).toBe(200);
+		expect(await sharePage.text()).toContain("Done");
+		const afterShare = await env.DB.prepare("SELECT visibility FROM skills WHERE id = ?").bind(skill.uuid).first<{ visibility: string }>();
+		expect(afterShare?.visibility).toBe("company");
+
+		const transferReq = await apiFetch(`${base}/transfer`, token, jsonBody({ body: { to_email: recipient.email } }));
+		expect(transferReq.status).toBe(202);
+		const { confirmation_required: transferGate } = (await transferReq.json()) as ConfirmationRequired;
+		const transferPage = await confirmInBrowser(transferGate.url, user);
+		expect(transferPage.status).toBe(200);
+		expect(await transferPage.text()).toContain("Done");
+		const transferRow = await env.DB.prepare("SELECT status, to_email FROM transfers WHERE skill_id = ?").bind(skill.uuid).first<{ status: string; to_email: string }>();
+		expect(transferRow).toEqual({ status: "awaiting_recipient", to_email: recipient.email });
 	});
 
 	it("expires after 15 minutes", async () => {
@@ -171,7 +199,7 @@ describe("confirmation URL flow (REST + browser page)", () => {
 		const row = await env.DB.prepare("SELECT created_at, expires_at FROM confirmations WHERE user_id = ?").bind(user.id).first<{ created_at: string; expires_at: string }>();
 		expect(Date.parse(row!.expires_at) - Date.parse(row!.created_at)).toBe(15 * 60_000);
 
-		await confirmInBrowser(required.url, user);
+		await decideById(user, required.confirmation_id);
 		await run(env.DB, "UPDATE confirmations SET expires_at = ? WHERE user_id = ?", new Date(Date.now() - 1000).toISOString(), user.id);
 		expect(await status(token, required.confirmation_id)).toBe("expired");
 		const retry = await apiFetch(path, token, jsonBody({ method: "DELETE", body: { confirmation_id: required.confirmation_id } }));

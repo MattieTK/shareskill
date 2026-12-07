@@ -68,6 +68,10 @@ export interface ConfirmationEnvelope {
 	payload: unknown;
 	state: ConfirmationState;
 	decided_at: string | null;
+	/** Result returned when the browser confirm page executed the action directly. */
+	executed_result?: unknown;
+	/** Set once a polling caller (CLI or panel) has collected `executed_result`. */
+	result_collected_at?: string | null;
 }
 
 /** A confirmation row with its envelope decoded. */
@@ -325,6 +329,67 @@ export async function decideConfirmation(ctx: AppContext, loaded: LoadedConfirma
 		detail: { action: loaded.row.action, via: "browser" },
 	});
 	return next.state;
+}
+
+/**
+ * Stores the result of an action that was executed directly on the browser
+ * confirmation page, so a polling caller (CLI or control panel) that later
+ * presents `confirmation_id` receives the outcome instead of a 409 conflict.
+ */
+export async function recordExecutedConfirmation(ctx: AppContext, confirmationId: string, result: unknown): Promise<void> {
+	const loaded = await loadConfirmationById(ctx, confirmationId);
+	if (!loaded || loaded.row.user_id !== ctx.user.id || !loaded.row.used_at) return;
+	const next: ConfirmationEnvelope = { ...loaded.envelope, executed_result: result, result_collected_at: null };
+	await run(
+		ctx.db,
+		"UPDATE confirmations SET payload_json = ? WHERE token_hash = ? AND user_id = ? AND payload_json = ?",
+		JSON.stringify(next),
+		loaded.row.token_hash,
+		ctx.user.id,
+		loaded.row.payload_json,
+	);
+}
+
+/**
+ * If `confirmationId` was already executed directly on the browser confirmation
+ * page for this user and matching action/payload, atomically marks the result
+ * collected (single use) and returns it. Returns `null` for confirmations that
+ * have not been executed in the browser so normal validation runs.
+ */
+export async function collectExecutedConfirmation<T>(
+	ctx: AppContext,
+	confirmationId: string | undefined,
+	action: ConfirmationAction,
+	matches: (payload: Record<string, unknown>) => boolean,
+): Promise<T | null> {
+	if (confirmationId === undefined) return null;
+	const loaded = await loadConfirmationById(ctx, confirmationId);
+	if (!loaded || loaded.row.user_id !== ctx.user.id) return null;
+	const { row, envelope } = loaded;
+	if (!row.used_at || envelope.executed_result === undefined) return null;
+	if (row.action !== action || !envelope.payload || typeof envelope.payload !== "object" || !matches(envelope.payload as Record<string, unknown>)) {
+		await audit(ctx, "confirmation.rejected", { detail: { action, confirmation_id: confirmationId, reason: "mismatch" } });
+		throw new AppError(
+			"invalid_request",
+			"This confirmation was given for a different action or different parameters. Call again without confirmation_id to get a new one.",
+		);
+	}
+	if (envelope.result_collected_at) {
+		throw new AppError("conflict", "This confirmation has already been used. Call again without confirmation_id to get a new one.");
+	}
+	const next: ConfirmationEnvelope = { ...envelope, result_collected_at: nowIso() };
+	const changed = await run(
+		ctx.db,
+		"UPDATE confirmations SET payload_json = ? WHERE token_hash = ? AND user_id = ? AND payload_json = ?",
+		JSON.stringify(next),
+		row.token_hash,
+		ctx.user.id,
+		row.payload_json,
+	);
+	if (changed !== 1) {
+		throw new AppError("conflict", "This confirmation has already been used. Call again without confirmation_id to get a new one.");
+	}
+	return envelope.executed_result as T;
 }
 
 /** `ConfirmationStatusResponse` from @shareskill/core/api. */
