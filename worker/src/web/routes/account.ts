@@ -126,8 +126,11 @@ const ACCOUNT_STYLES = `
 .profile .email{color:var(--muted);margin:0;word-break:break-all}
 .profile dl{margin-top:.9rem;font-size:.92rem}
 .profile dd{word-break:normal;overflow-wrap:anywhere}
-.stats{display:grid;grid-template-columns:repeat(auto-fill,minmax(9.5rem,1fr));gap:.6rem;margin:1rem 0 0;padding:0;list-style:none}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:.6rem;margin:1rem 0 0;padding:0;list-style:none}
 .stat{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:.7rem .9rem}
+.stat-link{display:block;text-decoration:none;color:inherit}
+.stat-link:hover{border-color:var(--accent)}
+.stat-link:hover .n{color:var(--accent)}
 .stat .n{display:block;font-size:1.45rem;font-weight:650;font-variant-numeric:tabular-nums;line-height:1.2}
 .stat .l{display:block;color:var(--muted);font-size:.84rem}
 .panel-head{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:.25rem 1rem;margin:2.25rem 0 .25rem}
@@ -150,7 +153,10 @@ function fmt(n: number): string {
 export function renderAccount(input: { profile: Profile; user: User; reach: Reach; mode: SignInMode; panel: string }): SafeHtml {
 	const { profile, user, reach } = input;
 	const c = profile.counts;
-	const stat = (value: number, label: string) => html`<li class="stat"><span class="n">${fmt(value)}</span><span class="l">${label}</span></li>`;
+	const stat = (value: number, label: string, href?: string) =>
+		href
+			? html`<li><a class="stat stat-link" href="${href}"><span class="n">${fmt(value)}</span><span class="l">${label}</span></a></li>`
+			: html`<li class="stat"><span class="n">${fmt(value)}</span><span class="l">${label}</span></li>`;
 	return html`<h1>Account</h1>
 <section class="card profile" aria-label="Profile">
 <div class="avatar" aria-hidden="true">${initials(user)}</div>
@@ -166,9 +172,9 @@ export function renderAccount(input: { profile: Profile; user: User; reach: Reac
 </section>
 
 <ul class="stats" aria-label="Your numbers">
-${stat(c.skills_owned, "skills you own")}
-${stat(c.shared_with_me, "shared with you")}
-${stat(c.company_skills, "company skills")}
+${stat(c.skills_owned, "skills you own", "/skills?scope=mine")}
+${stat(c.shared_with_me, "shared with you", "/skills?scope=shared_with_me")}
+${stat(c.company_skills, "company skills", "/skills?scope=company")}
 ${stat(c.installs, "your installs")}
 ${stat(reach.installs_of_mine, "installs of your skills")}
 ${stat(reach.mcp_users, "MCP users of your skills")}

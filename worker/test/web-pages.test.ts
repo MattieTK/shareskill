@@ -2,13 +2,14 @@ import { env } from "cloudflare:workers";
 import { exportJWK, generateKeyPair, SignJWT, type JWK } from "jose";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { first, nowIso, run } from "../src/db.ts";
+import { publishInline } from "../src/services/publish.ts";
 import { renderGetStarted } from "../src/web/get-started.ts";
 import { scriptHash } from "../src/web/html.ts";
 import type { ClientGuide } from "../src/web/onboarding/clients.ts";
 import { ACCOUNT_TOOLS, CSRF_HEADER } from "../src/web/routes/account.ts";
 import { BRIDGE_SCRIPT, PAGE_SCRIPT } from "../src/web/scripts.ts";
 import { fetchWithEnv, ORIGIN, workerFetch } from "./helpers.ts";
-import { confirmInBrowser, createSkill, createUser, sessionCookie, uniqueEmail } from "./helpers-sharing.ts";
+import { confirmInBrowser, createSkill, createUser, ctxFor, sessionCookie, uniqueEmail } from "./helpers-sharing.ts";
 import type { User } from "../src/context.ts";
 
 /** docs/SPEC.md §15: Get started (/), Account (/account), POST /account/tools/call, the skill download. */
@@ -416,5 +417,82 @@ describe("Access edge sign-in (Managed OAuth)", () => {
 			});
 		expect((await call(csrf)).status).toBe(200);
 		expect((await call(null)).status).toBe(403);
+	});
+});
+
+describe("GET /skills and /skills/@ns/name (directory)", () => {
+	it("lists visible skills, filters by scope, links from Account, and shows detail + MCP list toggle", async () => {
+		const author = await createUser(uniqueEmail("dir-author"));
+		const viewer = await createUser(uniqueEmail("dir-viewer"));
+
+		const published = await publishInline(ctxFor(author), {
+			files: [
+				{
+					path: "SKILL.md",
+					content: "---\nname: docs-helper\ndescription: Helps migrate docs <script>alert(1)</script>\n---\n# Docs Helper\nRun checks before opening a PR.\n",
+				},
+				{ path: "references/checklist.md", content: "- run tests\n" },
+			],
+		});
+		expect("skill" in published).toBe(true);
+		const skillId = "skill" in published ? published.skill.id : "";
+		await run(env.DB, "UPDATE skills SET visibility = 'company' WHERE namespace_handle = ? AND name = ?", author.handle, "docs-helper");
+
+		// Private skill owned by author must not appear to viewer.
+		const secret = await createSkill(author, "private-only");
+
+		// Signed-out request redirects to login.
+		const anon = await workerFetch("/skills");
+		expect(anon.status).toBe(302);
+		expect(anon.headers.get("Location")).toContain("/login?return_to=%2Fskills");
+
+		// Home page previews visible skills.
+		const homeBody = await html(await page("/", viewer));
+		expect(homeBody).toContain("Skill directory");
+		expect(homeBody).toContain(skillId);
+		expect(homeBody).not.toContain(secret.id);
+
+		// Account page links stat cards to filtered directory and uses a 3-column grid.
+		const accountBody = await html(await page("/account", viewer));
+		expect(accountBody).toContain('href="/skills?scope=company"');
+		expect(accountBody).toContain('href="/skills?scope=shared_with_me"');
+		expect(accountBody).toContain('href="/skills?scope=mine"');
+		expect(accountBody).toContain("grid-template-columns:repeat(3,1fr)");
+
+		// Directory lists company skill, escapes untrusted description, and hides private skills.
+		const dirBody = await html(await page("/skills?scope=company", viewer));
+		expect(dirBody).toContain("<h1>Skills</h1>");
+		expect(dirBody).toContain(skillId);
+		expect(dirBody).toContain("&lt;script&gt;alert(1)&lt;/script&gt;");
+		expect(dirBody).not.toContain("<script>alert(1)</script>");
+		expect(dirBody).not.toContain(secret.id);
+
+		// Detail page shows SKILL.md, files, and allows toggling MCP list with CSRF.
+		const detailPath = `/skills/@${author.handle}/docs-helper`;
+		const detailRes = await page(detailPath, viewer);
+		expect(detailRes.status).toBe(200);
+		const detailBody = await html(detailRes);
+		expect(detailBody).toContain(`<h1>${skillId}</h1>`);
+		expect(detailBody).toContain("Run checks before opening a PR.");
+		expect(detailBody).toContain("references/checklist.md");
+		expect(detailBody).toContain("Add to my MCP list");
+
+		const csrfMatch = /<input type="hidden" name="csrf" value="([^"]+)">/.exec(detailBody);
+		expect(csrfMatch).toBeTruthy();
+		const toggleRes = await workerFetch(`${detailPath}/listed`, {
+			method: "POST",
+			headers: { Cookie: await cookieFor(viewer), Origin: ORIGIN, "Content-Type": "application/x-www-form-urlencoded" },
+			body: new URLSearchParams({ csrf: csrfMatch![1]!, listed: "true" }),
+		});
+		expect(toggleRes.status).toBe(303);
+		expect(toggleRes.headers.get("Location")).toBe(detailPath);
+
+		const afterToggle = await html(await page(detailPath, viewer));
+		expect(afterToggle).toContain("In your MCP list");
+		expect(afterToggle).toContain("Remove from my MCP list");
+
+		// Private skill returns 404 to another user.
+		const hidden = await page(`/skills/@${author.handle}/private-only`, viewer);
+		expect(hidden.status).toBe(404);
 	});
 });
