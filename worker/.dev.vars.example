@@ -8,11 +8,11 @@
 DEV_AUTH_ACK=i-understand
 
 # This file only supplies secrets. To override the vars in cloudflare.config.ts
-# locally, set SKILLSHARE_DEV_<VAR> in the environment of `cf dev` instead
+# locally, set SHARESKILL_DEV_<VAR> in the environment of `cf dev` instead
 # (ignored outside development mode), e.g.:
-#   SKILLSHARE_DEV_COMPANY_DOMAINS=acme.com pnpm dev
-#   SKILLSHARE_DEV_ADMIN_EMAILS=you@acme.com pnpm dev
-#   SKILLSHARE_DEV_AUTH_MODE=access pnpm dev   # real Access flow (fill in ACCESS_* below)
+#   SHARESKILL_DEV_COMPANY_DOMAINS=acme.com pnpm dev
+#   SHARESKILL_DEV_ADMIN_EMAILS=you@acme.com pnpm dev
+#   SHARESKILL_DEV_AUTH_MODE=access pnpm dev   # real Access flow (fill in ACCESS_* below)
 
 # --- Secrets (§11) ---
 # openssl rand -hex 32

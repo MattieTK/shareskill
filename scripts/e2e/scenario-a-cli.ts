@@ -16,7 +16,7 @@ export const SKILL = "e2e-sample-skill";
 
 const skillMd = (version: string) => `---
 name: ${SKILL}
-description: Sample skill for the skillshare end-to-end run. Greets people politely (${version}).
+description: Sample skill for the shareskill end-to-end run. Greets people politely (${version}).
 license: MIT
 ---
 
@@ -45,7 +45,7 @@ export async function scenarioA(root: string, origin: string): Promise<void> {
   // The real home must never receive this skill.
   const realTargets = [join(homedir(), ".claude/skills", SKILL), join(homedir(), ".agents/skills", SKILL)];
 
-  await s.step("isolation: the CLI uses the fake HOME and SKILLSHARE_HOME", async () => {
+  await s.step("isolation: the CLI uses the fake HOME and SHARESKILL_HOME", async () => {
     for (const target of realTargets) assert(!existsSync(target), `${target} already exists in your real home; refusing to run`);
     await alice.init();
     await bob.init();
@@ -61,7 +61,7 @@ export async function scenarioA(root: string, origin: string): Promise<void> {
     for (const [client, dir] of Object.entries(expected)) {
       assertEqual(clients.json.clients.find((c: { id: string }) => c.id === client)?.user_dir, dir, `${client} user dir`);
     }
-    s.note(`bob's HOME=${bob.home}, SKILLSHARE_HOME=${bob.skillshareHome}`);
+    s.note(`bob's HOME=${bob.home}, SHARESKILL_HOME=${bob.shareskillHome}`);
   });
 
   await s.step("alice and bob sign in (login --no-browser, dev consent form scripted)", async () => {
@@ -69,9 +69,9 @@ export async function scenarioA(root: string, origin: string): Promise<void> {
     await bob.login();
     const me = await alice.ok(["whoami"], { json: true });
     assertEqual(me.json.handle, "alice", "alice's handle");
-    const config = JSON.parse(await readFile(join(alice.skillshareHome, "config.json"), "utf8"));
+    const config = JSON.parse(await readFile(join(alice.shareskillHome, "config.json"), "utf8"));
     assert(config.auth?.refresh_token, "no refresh token stored");
-    assertEqual((await stat(join(alice.skillshareHome, "config.json"))).mode & 0o777, 0o600, "config.json mode");
+    assertEqual((await stat(join(alice.shareskillHome, "config.json"))).mode & 0o777, 0o600, "config.json mode");
   });
 
   await s.step("A1 alice publishes a skill with a reference file and a script", async () => {
@@ -109,10 +109,10 @@ export async function scenarioA(root: string, origin: string): Promise<void> {
     const install = await bob.ok(["install", id, "--client", "claude-code", "--client", "codex", "--yes"], { json: true });
     assertEqual(install.json.version, 1, "installed version");
     for (const dir of [join(bob.home, ".claude/skills", SKILL), join(bob.home, ".agents/skills", SKILL)]) {
-      for (const file of ["SKILL.md", "references/guide.md", "scripts/hello.sh", ".skillshare.json"]) {
+      for (const file of ["SKILL.md", "references/guide.md", "scripts/hello.sh", ".shareskill.json"]) {
         assert(existsSync(join(dir, file)), `${join(dir, file)} is missing`);
       }
-      const marker = JSON.parse(await readFile(join(dir, ".skillshare.json"), "utf8"));
+      const marker = JSON.parse(await readFile(join(dir, ".shareskill.json"), "utf8"));
       assertEqual([marker.id, marker.version, marker.server], [id, 1, origin], "marker");
       assert(((await stat(join(dir, "scripts/hello.sh"))).mode & 0o111) !== 0, "hello.sh is executable");
     }

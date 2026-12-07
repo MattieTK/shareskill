@@ -1,9 +1,9 @@
-import type { MeResponse } from "@skillshare/core/api";
+import type { MeResponse } from "@shareskill/core/api";
 import { isAdminEmail } from "../config.ts";
 import type { AppContext } from "../context.ts";
 import { first } from "../db.ts";
 
-/** `MeResponse` from @skillshare/core/api (with `company_skills` always set). */
+/** `MeResponse` from @shareskill/core/api (with `company_skills` always set). */
 export interface Profile extends MeResponse {
 	counts: {
 		/** Live skills you own. */

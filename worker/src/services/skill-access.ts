@@ -1,4 +1,4 @@
-import { parseSkillId } from "@skillshare/core";
+import { parseSkillId } from "@shareskill/core";
 import type { AppContext } from "../context.ts";
 import { first, VISIBLE_TO_VIEWER, type SkillRow } from "../db.ts";
 import { AppError } from "../errors.ts";

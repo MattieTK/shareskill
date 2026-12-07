@@ -1,10 +1,10 @@
 import { SkillsClient, SkillVerificationError } from "@modelcontextprotocol/client/ext/skills";
-import { sha256Hex } from "@skillshare/core";
+import { sha256Hex } from "@shareskill/core";
 import { env } from "cloudflare:workers";
 import { describe, expect, it, vi } from "vitest";
 import { createAppContext } from "../src/context.ts";
 import { all, first, nowIso, run } from "../src/db.ts";
-import { skillshareSkillSource } from "../src/mcp/skills.ts";
+import { shareskillSkillSource } from "../src/mcp/skills.ts";
 import { getAdminStats } from "../src/services/admin.ts";
 import { listedSkillsPage, listPrefsFor, mcpUserCounts, setSkillListed } from "../src/services/skill-list.ts";
 import { apiFetch, McpTestSession, signIn, v2Client, type V2Client } from "./helpers.ts";
@@ -24,15 +24,15 @@ async function skillsFor(user: TestUser): Promise<{ mcp: V2Client; skills: Skill
 	return { mcp, skills: new SkillsClient(mcp.client) };
 }
 
-const BUILTIN_URI = `skill://${HOST}/_builtin/skillshare/SKILL.md`;
-const isBuiltin = (entry: { _meta?: Record<string, unknown> }) => entry._meta?.["io.skillshare/builtin"] === true;
+const BUILTIN_URI = `skill://${HOST}/_builtin/shareskill/SKILL.md`;
+const isBuiltin = (entry: { _meta?: Record<string, unknown> }) => entry._meta?.["io.shareskill/builtin"] === true;
 
-/** The user's listed skills, without the built-in skillshare skill (which every list has; asserted separately). */
+/** The user's listed skills, without the built-in shareskill skill (which every list has; asserted separately). */
 async function listedIds(user: TestUser): Promise<string[]> {
 	const { skills } = await skillsFor(user);
 	const { skills: entries } = await skills.list();
 	expect(entries.filter(isBuiltin).map((entry) => entry.uri)).toEqual([BUILTIN_URI]);
-	return entries.filter((entry) => !isBuiltin(entry)).map((entry) => entry._meta?.["io.skillshare/id"] as string).sort();
+	return entries.filter((entry) => !isBuiltin(entry)).map((entry) => entry._meta?.["io.shareskill/id"] as string).sort();
 }
 
 async function uuidOf(id: string): Promise<string> {
@@ -77,11 +77,11 @@ describe("skills extension: end to end with the v2 client", () => {
 		expect(entry.uri).toBe(uri(id));
 		expect(entry.frontmatter).toEqual({ name: "deploy-checklist", description: "Helps with deploy-checklist tasks in a predictable way." });
 		expect(entry._meta).toEqual({
-			"io.skillshare/id": id,
-			"io.skillshare/version": 1,
-			"io.skillshare/author_handle": "ext-owner",
-			"io.skillshare/access": "shared_with_you",
-			"io.skillshare/updated_at": expect.any(String),
+			"io.shareskill/id": id,
+			"io.shareskill/version": 1,
+			"io.shareskill/author_handle": "ext-owner",
+			"io.shareskill/access": "shared_with_you",
+			"io.shareskill/updated_at": expect.any(String),
 		});
 		const resources = entry.resources as { uri: string; digest: string; size: number }[];
 		expect(resources.map((resource) => resource.uri).sort()).toEqual(
@@ -110,7 +110,7 @@ describe("skills extension: end to end with the v2 client", () => {
 
 		// The owner lists it too (own skills are listed by default), as access "owner".
 		const own = await skillsFor(owner);
-		expect((await own.skills.list()).skills.filter((s) => !isBuiltin(s)).map((s) => s._meta?.["io.skillshare/access"])).toEqual(["owner"]);
+		expect((await own.skills.list()).skills.filter((s) => !isBuiltin(s)).map((s) => s._meta?.["io.shareskill/access"])).toEqual(["owner"]);
 		await mcp.close();
 	});
 
@@ -132,7 +132,7 @@ describe("skills extension: end to end with the v2 client", () => {
 		await publishViaMcp(owner.token, skillFiles("evolves", { description: "Second version of it." }));
 		const { skills } = await skillsFor(owner);
 		const { skill } = await skills.get(uri("@ext-versions/evolves"));
-		expect(skill._meta?.["io.skillshare/version"]).toBe(2);
+		expect(skill._meta?.["io.shareskill/version"]).toBe(2);
 		expect((await skills.read(skill)).text).toContain("Second version of it.");
 	});
 });
@@ -289,7 +289,7 @@ describe("skills extension security", () => {
 		const viewer = await signInUser("order-viewer@example.com");
 		await publishViaMcp(owner.token, skillFiles("guarded"));
 		// Warm the cache with the owner's read, so a cache hit would be possible.
-		const ownerSource = skillshareSkillSource(async () => owner.ctx);
+		const ownerSource = shareskillSkillSource(async () => owner.ctx);
 		expect(await ownerSource.read(uri("@order-owner/guarded"), {} as never)).toMatchObject({ text: expect.stringContaining("name: guarded") });
 
 		const r2Get = vi.fn();
@@ -303,7 +303,7 @@ describe("skills extension security", () => {
 		const cacheMatch = vi.spyOn(caches.default, "match");
 		try {
 			const viewerCtx = { ...createAppContext({ ...env, BUNDLES: bundles }, viewer.ctx.user) };
-			const source = skillshareSkillSource(async () => viewerCtx);
+			const source = shareskillSkillSource(async () => viewerCtx);
 			for (const target of [uri("@order-owner/guarded"), uri("@order-owner/guarded", "references/guide.md")]) {
 				expect(await source.read(target, {} as never)).toBeUndefined();
 			}
@@ -323,7 +323,7 @@ describe("skills extension security", () => {
 	it("rejects URI tricks: other hosts, dot segments, encoded slashes", async () => {
 		const owner = await signInUser("uri-owner@example.com");
 		await publishViaMcp(owner.token, skillFiles("uri-skill"));
-		const source = skillshareSkillSource(async () => owner.ctx);
+		const source = shareskillSkillSource(async () => owner.ctx);
 		for (const target of [
 			"skill://evil.example/uri-owner/uri-skill/SKILL.md",
 			"skill://localhost/uri-owner/uri-skill/../uri-skill/SKILL.md",
@@ -347,7 +347,7 @@ describe("skills extension security", () => {
 		await publishViaMcp(owner.token, skillFiles("other-bundle"));
 		const other = (await first<{ r2_key: string }>(env.DB, "SELECT v.r2_key FROM skill_versions v JOIN skills s ON s.id = v.skill_id WHERE s.name = 'other-bundle'"))!;
 		await env.BUNDLES.put(version.r2_key, await (await env.BUNDLES.get(other.r2_key))!.arrayBuffer());
-		const source = skillshareSkillSource(async () => owner.ctx);
+		const source = shareskillSkillSource(async () => owner.ctx);
 		await expect(source.read(uri("@tamper-owner/tampered"), {} as never)).rejects.toThrow(/failed verification/);
 
 		// Restore, read once (fills the cache), then remove the bundle: the verified cache entry still serves.

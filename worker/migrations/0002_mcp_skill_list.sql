@@ -1,4 +1,4 @@
--- skillshare v1.1 (docs/SPEC.md §13.2): the MCP skill list and MCP usage counting.
+-- shareskill v1.1 (docs/SPEC.md §13.2): the MCP skill list and MCP usage counting.
 
 -- Per-user choices about the MCP skill list (what `skills/list` returns).
 -- Listed = (default AND state IS NOT 'hidden') OR state = 'added', always

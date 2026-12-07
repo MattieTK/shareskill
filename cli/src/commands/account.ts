@@ -1,4 +1,4 @@
-import { MeResponseSchema } from "@skillshare/core/api";
+import { MeResponseSchema } from "@shareskill/core/api";
 import { Api } from "../api.ts";
 import { browserLogin } from "../auth.ts";
 import { loadConfig, normalizeServer, saveConfig } from "../config.ts";
@@ -7,8 +7,8 @@ import { bool, type Cmd, config, str } from "./common.ts";
 
 export async function login(c: Cmd): Promise<void> {
   const stored = await loadConfig(c.ctx);
-  const serverArg = str(c.values, "server") ?? c.positionals[0] ?? c.ctx.env.SKILLSHARE_SERVER ?? stored.server;
-  if (!serverArg) throw usageError("Which skillshare server?", "Run `skillshare login --server https://<your skillshare server>`.");
+  const serverArg = str(c.values, "server") ?? c.positionals[0] ?? c.ctx.env.SHARESKILL_SERVER ?? stored.server;
+  if (!serverArg) throw usageError("Which shareskill server?", "Run `shareskill login --server https://<your shareskill server>`.");
   const server = normalizeServer(serverArg);
   const { clientId, tokens, meta } = await browserLogin(c.ctx, c.out, server, { noBrowser: bool(c.values, "no-browser") });
   const cfg = { ...stored, server };
@@ -26,7 +26,7 @@ export async function login(c: Cmd): Promise<void> {
   cfg.auth.handle = me.handle;
   await saveConfig(c.ctx, cfg);
   c.out.line(`Signed in to ${server} as ${me.email} (@${me.handle}).`);
-  c.out.line("Next: `skillshare search` to find skills, `skillshare hooks install` to check for updates when your agent starts.");
+  c.out.line("Next: `shareskill search` to find skills, `shareskill hooks install` to check for updates when your agent starts.");
   c.out.data({ server, email: me.email, handle: me.handle });
 }
 
@@ -42,7 +42,7 @@ export async function logout(c: Cmd): Promise<void> {
 export async function whoami(c: Cmd): Promise<void> {
   const cfg = await config(c);
   if (!cfg.auth || !cfg.server) {
-    throw new CliError("not_logged_in", "You are not logged in.", { exitCode: EXIT.AUTH, hint: "Run `skillshare login --server https://<your skillshare server>`." });
+    throw new CliError("not_logged_in", "You are not logged in.", { exitCode: EXIT.AUTH, hint: "Run `shareskill login --server https://<your shareskill server>`." });
   }
   const me = await new Api(c.ctx, cfg).request("GET", "/me", { schema: MeResponseSchema });
   c.out.line(`${me.email} (@${me.handle})${me.is_admin ? " [admin]" : ""}`);

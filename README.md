@@ -1,6 +1,6 @@
-# skillshare
+# shareskill
 
-A private registry for [Agent Skills](https://agentskills.io) (`SKILL.md` folders), run by one company in its own Cloudflare account. People publish skills, share them with specific colleagues or the whole company, and use them from their agents through a remote MCP server or the `skillshare` CLI.
+A private registry for [Agent Skills](https://agentskills.io) (`SKILL.md` folders), run by one company in its own Cloudflare account. People publish skills, share them with specific colleagues or the whole company, and use them from their agents through a remote MCP server or the `shareskill` CLI.
 
 - **Sign-in through Cloudflare Access.** Your Access policy decides who can use it. Sharing is limited to your company's email domains.
 - **Each skill has one owner, who picks its visibility:** private, specific people, or the whole company. Sharing with someone who hasn't signed up yet sends them an invite email. Making a skill company-wide, deleting it, or transferring it to someone else needs the owner's explicit confirmation.
@@ -17,7 +17,7 @@ A private registry for [Agent Skills](https://agentskills.io) (`SKILL.md` folder
 | Path | What it is |
 |---|---|
 | [`worker`](worker/README.md) | Cloudflare Worker: sign-in (OAuth 2.1 with Access as the identity provider), the MCP server, the REST API used by the CLI, invite emails, the admin and confirmation pages |
-| [`cli`](cli/README.md) | The `skillshare` CLI |
+| [`cli`](cli/README.md) | The `shareskill` CLI |
 | [`panel`](panel/README.md) | The MCP Apps control panel, built into the Worker |
 | [`packages/core`](packages/core/README.md) | Shared code: bundle format, frontmatter validation, secret scanning, API schemas |
 | [`scripts/e2e`](scripts/e2e/README.md) | End-to-end test of the Worker, CLI and MCP clients together |
@@ -35,8 +35,8 @@ A private registry for [Agent Skills](https://agentskills.io) (`SKILL.md` folder
 ### 1. Clone and build
 
 ```sh
-git clone https://github.com/MattieTK/skill-share.git
-cd skill-share
+git clone https://github.com/MattieTK/shareskill.git
+cd shareskill
 pnpm install
 pnpm build        # panel, then worker, then CLI
 ```
@@ -45,8 +45,8 @@ pnpm build        # panel, then worker, then CLI
 
 You can integrate with Cloudflare Access in either of two ways:
 
-- **Option A — Access for SaaS (OIDC):** `skillshare` runs its own OAuth 2.1 server and uses Access as the upstream OIDC identity provider. In the Cloudflare dashboard, go to Zero Trust → Access controls → Applications → Add an application → SaaS application, and choose OIDC:
-  - Redirect URL: `https://<your-skillshare-host>/callback`
+- **Option A — Access for SaaS (OIDC):** `shareskill` runs its own OAuth 2.1 server and uses Access as the upstream OIDC identity provider. In the Cloudflare dashboard, go to Zero Trust → Access controls → Applications → Add an application → SaaS application, and choose OIDC:
+  - Redirect URL: `https://<your-shareskill-host>/callback`
   - Turn on PKCE.
   - Scopes: `openid`, `email`, `profile`.
   - Policy: who may sign in, usually everyone in your company.
@@ -79,14 +79,15 @@ BUNDLE_URL_SIGNING_KEY=<output of: openssl rand -hex 32>
 You can edit the `company` block in [`worker/cloudflare.config.ts`](worker/cloudflare.config.ts), or keep the settings out of git by exporting them before each deploy:
 
 ```sh
-export SKILLSHARE_COMPANY_DOMAINS=acme.com                   # who can sign in and receive shares (comma-separated)
-export SKILLSHARE_ADMIN_EMAILS=it-lead@acme.com              # who can open /admin (aggregates only)
-export SKILLSHARE_INVITE_FROM=skillshare@acme.com            # invite sender; its domain must be onboarded to Email Service
-export SKILLSHARE_PUBLIC_URL=https://skillshare.acme.com     # the https origin people will use
-export SKILLSHARE_DOMAIN=skillshare.acme.com                 # custom domain to attach (optional)
+export SHARESKILL_COMPANY_DOMAINS=acme.com                   # who can sign in and receive shares (comma-separated)
+export SHARESKILL_ADMIN_EMAILS=it-lead@acme.com              # who can open /admin (aggregates only)
+export SHARESKILL_INVITE_FROM=shareskill@acme.com            # invite sender; its domain must be onboarded to Email Service
+export SHARESKILL_PUBLIC_URL=https://shareskill.acme.com     # the https origin people will use
+export SHARESKILL_DOMAIN=shareskill.acme.com                 # custom domain to attach (optional)
+# export SHARESKILL_WORKER_NAME=skillshare                # only for deployments created before the rename (see step 5)
 # Option B (Self-hosted Access app with Managed OAuth) only:
-export SKILLSHARE_ACCESS_TEAM_DOMAIN=<team>.cloudflareaccess.com
-export SKILLSHARE_ACCESS_EDGE_AUD=<application-aud-tag>
+export SHARESKILL_ACCESS_TEAM_DOMAIN=<team>.cloudflareaccess.com
+export SHARESKILL_ACCESS_EDGE_AUD=<application-aud-tag>
 ```
 
 If you use the environment variables, set them for **every** deploy. Without them, the deploy falls back to the `example.com` defaults in the config, and sign-in breaks.
@@ -98,29 +99,33 @@ If you use the environment variables, set them for **every** deploy. Without the
 ```sh
 cd worker
 pnpm run deploy --secrets-file ../secrets.env   # builds the panel, then runs cf deploy
-cf d1 list                                      # find the database ID of the "skillshare" D1 database
+cf d1 list                                      # find the database ID of the "shareskill" D1 database
 cf d1 migrations apply <DATABASE_ID>            # rerun after any deploy that adds a migration
 ```
 
 The first deploy creates the D1 database, the R2 bucket and the KV namespace, and uploads the secrets. Later deploys don't need `--secrets-file` unless a secret changes.
 
+The Worker is named `shareskill`, and the D1 database, R2 bucket and KV namespace that the first deploy creates are named after it. To deploy under another name, export `SHARESKILL_WORKER_NAME` (production deploys only).
+
+> **Existing deployments created before the rename (Worker `skillshare`):** export `SHARESKILL_WORKER_NAME=skillshare` for every deploy. Without it, the next deploy creates a new `shareskill` Worker with new, empty D1/R2/KV resources instead of updating your existing one.
+
 ### 6. Check it
 
-Open `https://<your-skillshare-host>/` and sign in. **Get started** (`/`) walks each person through connecting their agent (per-client steps with the real MCP URL, a prompt for any agent, the CLI and the skillshare skill). **Account** (`/account`) shows their profile and counts and embeds the control panel, so terminal-only users get the same controls in the browser. Admins can open `/admin`.
+Open `https://<your-shareskill-host>/` and sign in. **Get started** (`/`) walks each person through connecting their agent (per-client steps with the real MCP URL, a prompt for any agent, the CLI and the shareskill skill). **Account** (`/account`) shows their profile and counts and embeds the control panel, so terminal-only users get the same controls in the browser. Admins can open `/admin`.
 
 [`worker/README.md`](worker/README.md#deploying-for-a-company) has more detail on each step.
 
 ## Connect your agents
 
-The MCP endpoint is `https://<your-skillshare-host>/mcp` (Streamable HTTP). Each client signs you in through Access the first time it connects.
+The MCP endpoint is `https://<your-shareskill-host>/mcp` (Streamable HTTP). Each client signs you in through Access the first time it connects.
 
 | Client | Connect | What you get |
 |---|---|---|
-| Claude Code | `claude mcp add --transport http skillshare --scope user https://<host>/mcp`, then `claude mcp login skillshare` (or `/mcp`) | Tools. Shared skills appear natively as `skillshare:<skill>` (beta, v2.1.331+). The CLI puts skills on disk. |
+| Claude Code | `claude mcp add --transport http shareskill --scope user https://<host>/mcp`, then `claude mcp login shareskill` (or `/mcp`) | Tools. Shared skills appear natively as `shareskill:<skill>` (beta, v2.1.331+). The CLI puts skills on disk. |
 | Claude (claude.ai, Desktop, mobile) | Customize → Connectors → Add → Add custom connector → `https://<host>/mcp` (Team/Enterprise: an Owner adds it under Organization settings first) | Tools and the control panel. Skills over MCP is in beta on claude.ai web. |
-| Codex | `codex mcp add skillshare --url https://<host>/mcp` (or `[mcp_servers.skillshare]` in `~/.codex/config.toml`, then `codex mcp login skillshare`) | Tools. The CLI puts skills on disk. |
-| OpenCode | `opencode mcp add skillshare --global --url https://<host>/mcp` (1.x: a `remote` entry under `mcp` in `~/.config/opencode/opencode.json`), then `opencode mcp auth skillshare` | Tools; skills over MCP on 2.4.2+ behind the `mcp_skills` flag. The CLI puts skills on disk. |
-| Pi | `pi mcp add skillshare --url https://<host>/mcp`, then `pi mcp login skillshare` (Pi 1.5.0+ recommended) | Tools. The CLI puts skills on disk. |
+| Codex | `codex mcp add shareskill --url https://<host>/mcp` (or `[mcp_servers.shareskill]` in `~/.codex/config.toml`, then `codex mcp login shareskill`) | Tools. The CLI puts skills on disk. |
+| OpenCode | `opencode mcp add shareskill --global --url https://<host>/mcp` (1.x: a `remote` entry under `mcp` in `~/.config/opencode/opencode.json`), then `opencode mcp auth shareskill` | Tools; skills over MCP on 2.4.2+ behind the `mcp_skills` flag. The CLI puts skills on disk. |
+| Pi | `pi mcp add shareskill --url https://<host>/mcp`, then `pi mcp login shareskill` (Pi 1.5.0+ recommended) | Tools. The CLI puts skills on disk. |
 | ChatGPT | Plugins → + → Add custom MCP server → `https://<host>/mcp`, OAuth (Business, Enterprise and Edu; web) | Tools and the control panel. Skills are read inline with `use_skill_in_chat`. |
 
 Once signed in, the home page (`https://<host>/`) shows these steps for each client with your URL filled in, plus a prompt you can paste into any agent to set itself up. The Account page (`/account`) has the control panel in the browser.
@@ -128,14 +133,14 @@ Once signed in, the home page (`https://<host>/`) shows these steps for each cli
 ### Install the CLI
 
 ```sh
-pnpm --filter @skillshare/cli build   # → cli/dist/skillshare.mjs, a single file that needs Node ≥ 20.3
-npm i -g ./cli                        # puts `skillshare` on PATH
+pnpm --filter @shareskill/cli build   # → cli/dist/shareskill.mjs, a single file that needs Node ≥ 20.3
+npm i -g ./cli                        # puts `shareskill` on PATH
 
-skillshare login --server https://<your-skillshare-host>
-skillshare search
-skillshare install @handle/skill-name --all-detected   # into every agent detected on this machine
-skillshare hooks install                               # check for updates when your agents start
-skillshare install-self-skill                          # teach your agents to use the CLI
+shareskill login --server https://<your-shareskill-host>
+shareskill search
+shareskill install @handle/skill-name --all-detected   # into every agent detected on this machine
+shareskill hooks install                               # check for updates when your agents start
+shareskill install-self-skill                          # teach your agents to use the CLI
 ```
 
 See [`cli/README.md`](cli/README.md) for every command, the skill folder each client uses, and how updates work.
@@ -154,5 +159,5 @@ To run the Worker locally without Access, use dev auth. See [Local development](
 ## Security notes
 
 - **Cloudflare account access.** Anyone with access to the Cloudflare account can read D1 and R2 directly, including private skills. Restrict account membership accordingly.
-- **Deleting a skill** removes it from skillshare only. Copies already installed on people's machines stay there.
+- **Deleting a skill** removes it from shareskill only. Copies already installed on people's machines stay there.
 - **The panel's restricted tools.** Hiding the panel-only tools from the model is a convenience, not a security boundary. The server applies the same authorization and confirmations to panel calls as to the model's calls.

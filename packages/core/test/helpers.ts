@@ -104,7 +104,7 @@ export function paxData(records: Record<string, string>): string {
 
 export const SKILL_MD = `---
 name: demo-skill
-description: Demonstrates the bundle format. Use when testing skillshare bundles.
+description: Demonstrates the bundle format. Use when testing shareskill bundles.
 ---
 
 # Demo

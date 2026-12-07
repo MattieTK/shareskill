@@ -40,7 +40,7 @@ describe("/mcp (legacy era: 2025 clients, served statelessly)", () => {
 	it("initializes with a bearer token and lists tools", async () => {
 		const { accessToken } = await signIn("mcp-user@example.com");
 		const session = await McpTestSession.connect(accessToken);
-		expect(session.initializeResult).toMatchObject({ serverInfo: { name: "skillshare" } });
+		expect(session.initializeResult).toMatchObject({ serverInfo: { name: "shareskill" } });
 		// Stateless: no session to hijack or resume.
 		expect(session.sessionId).toBeUndefined();
 

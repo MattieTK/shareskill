@@ -1,8 +1,8 @@
 import { mkdir, readFile, stat, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { fillPlaceholders, parseSkillMd } from "@skillshare/core";
-import selfSkillSource from "../../skills/skillshare/SKILL.md";
+import { fillPlaceholders, parseSkillMd } from "@shareskill/core";
+import selfSkillSource from "../../skills/shareskill/SKILL.md";
 import { saveConfig } from "../src/config.ts";
 import { MARKER_FILE, rewriteSkillName } from "../src/install.ts";
 import { readLockfile } from "../src/lockfile.ts";
@@ -50,7 +50,7 @@ describe("install", () => {
     expect(server.state.installs.slice(before)).toEqual([{ id: "@bob/pdf-forms", version: 1, client: "claude-code" }]);
     // nothing left in staging
     const { readdir } = await import("node:fs/promises");
-    expect(await readdir(join(ctx.env.SKILLSHARE_HOME!, "staging"))).toEqual([]);
+    expect(await readdir(join(ctx.env.SHARESKILL_HOME!, "staging"))).toEqual([]);
   });
 
   it("shares one copy between Claude Code and OpenCode", async () => {
@@ -85,7 +85,7 @@ describe("install", () => {
     expect((await readLockfile(ctx)).skills).toEqual({});
   });
 
-  it("never touches a directory without a skillshare marker", async () => {
+  it("never touches a directory without a shareskill marker", async () => {
     const ctx = await setup();
     const mine = join(ctx.home, ".claude/skills/pdf-forms");
     await mkdir(mine, { recursive: true });
@@ -157,7 +157,7 @@ describe("install", () => {
     const ctx = await makeCtx();
     const r = await cli(ctx, "install", "@bob/pdf-forms", "--client", "pi", "--json");
     expect(r.code).toBe(4);
-    expect(r.json.error.hint).toContain("skillshare login");
+    expect(r.json.error.hint).toContain("shareskill login");
   });
 
   it("install-self-skill writes a spec-valid skill, filled for the server, and is idempotent", async () => {
@@ -167,9 +167,9 @@ describe("install", () => {
       expect(r.code, r.stdout + r.stderr).toBe(0);
       expect(r.json.server).toBe("https://skills.example.com");
     }
-    const text = await readFile(join(ctx.home, ".pi/agent/skills/skillshare/SKILL.md"), "utf8");
-    const { validateSkillMd } = await import("@skillshare/core");
-    const v = validateSkillMd(text, { expectedName: "skillshare" });
+    const text = await readFile(join(ctx.home, ".pi/agent/skills/shareskill/SKILL.md"), "utf8");
+    const { validateSkillMd } = await import("@shareskill/core");
+    const v = validateSkillMd(text, { expectedName: "shareskill" });
     expect(v.errors).toEqual([]);
     expect(text).toBe(fillPlaceholders(selfSkillSource, "https://skills.example.com"));
     expect(text).not.toContain("{{");
@@ -184,15 +184,15 @@ describe("install", () => {
     const r = await cli(ctx, "install-self-skill", "--json");
     expect(r.code, r.stdout + r.stderr).toBe(0);
     expect(r.json.installed.map((i: { client: string; path: string }) => [i.client, i.path])).toEqual([
-      ["claude-code", join(ctx.home, ".claude/skills/skillshare")],
-      ["pi", join(ctx.home, ".pi/agent/skills/skillshare")],
+      ["claude-code", join(ctx.home, ".claude/skills/shareskill")],
+      ["pi", join(ctx.home, ".pi/agent/skills/shareskill")],
     ]);
     const expected = fillPlaceholders(selfSkillSource, server.url);
-    for (const dir of [".claude/skills/skillshare", ".pi/agent/skills/skillshare"]) {
+    for (const dir of [".claude/skills/shareskill", ".pi/agent/skills/shareskill"]) {
       expect(await readFile(join(ctx.home, dir, "SKILL.md"), "utf8")).toBe(expected);
       expect(await pathExists(join(ctx.home, dir, MARKER_FILE))).toBe(true);
     }
-    expect(await pathExists(join(ctx.home, ".agents/skills/skillshare"))).toBe(false);
+    expect(await pathExists(join(ctx.home, ".agents/skills/shareskill"))).toBe(false);
   });
 
   it("install-self-skill needs a server to fill in", async () => {
@@ -200,7 +200,7 @@ describe("install", () => {
     const r = await cli(ctx, "install-self-skill", "--client", "pi", "--json");
     expect(r.code).toBe(4);
     expect(r.json.error).toMatchObject({ code: "no_server", hint: expect.stringContaining("--server") });
-    expect(await pathExists(join(ctx.home, ".pi/agent/skills/skillshare"))).toBe(false);
+    expect(await pathExists(join(ctx.home, ".pi/agent/skills/shareskill"))).toBe(false);
   });
 });
 

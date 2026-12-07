@@ -1,6 +1,6 @@
-# @skillshare/panel
+# @shareskill/panel
 
-The skillshare **control panel**: an MCP Apps View (docs/SPEC.md §14) that
+The shareskill **control panel**: an MCP Apps View (docs/SPEC.md §14) that
 hosts such as claude.ai, Claude Desktop, ChatGPT and VS Code render inline
 when the model calls `open_control_panel`. Terminal clients don't render it;
 there the tools stay the interface.
@@ -19,7 +19,7 @@ test/                vitest: reducer, result parsing, controller with a fake hos
 ## Where it runs
 
 - In MCP Apps hosts (claude.ai, Claude Desktop, ChatGPT, VS Code, …) via
-  `open_control_panel` → `ui://skillshare/control-panel`.
+  `open_control_panel` → `ui://shareskill/control-panel`.
 - On the Worker's own **Account** page (`/account`, docs/SPEC.md §15), which is
   a minimal MCP Apps host: the same `dist/control-panel.html`, unchanged, in a
   `sandbox="allow-scripts"` srcdoc iframe, with a small postMessage bridge that
@@ -31,22 +31,22 @@ test/                vitest: reducer, result parsing, controller with a fake hos
 
 ## Build and how the Worker gets it
 
-`pnpm --filter @skillshare/panel build` writes **`dist/control-panel.html`**:
+`pnpm --filter @shareskill/panel build` writes **`dist/control-panel.html`**:
 all JS and CSS inlined (`vite-plugin-singlefile`), no fonts, no external
 requests. The Worker imports that file as a string
 (`worker/src/mcp/resources/control-panel.ts`, `?raw`) and serves it as
-`ui://skillshare/control-panel` with mimeType `text/html;profile=mcp-app` and
+`ui://shareskill/control-panel` with mimeType `text/html;profile=mcp-app` and
 a CSP allowing no external domains.
 
 `dist/` is not committed. It is built first by:
 - the Worker's `dev`, `build`, `deploy` and `test` scripts
-  (`pnpm --filter @skillshare/panel build && …`), so `pnpm -r test` and
+  (`pnpm --filter @shareskill/panel build && …`), so `pnpm -r test` and
   `cf build` always embed the current View;
 - the root `pnpm build` (panel → worker → cli).
 
 If the file is missing, the Worker build and tests fail with an unresolved
 import instead of shipping a broken panel. While editing the View, run
-`pnpm --filter @skillshare/panel dev` (rebuild on change) next to `pnpm dev` in
+`pnpm --filter @shareskill/panel dev` (rebuild on change) next to `pnpm dev` in
 `worker/`.
 
 Size: about 280 KB raw, **~76 KB gzipped** (Preact + the ext-apps `App`, which
@@ -87,7 +87,7 @@ brings zod and the MCP protocol core; target < 150 KB).
 
 ## Testing
 
-`pnpm --filter @skillshare/panel test` runs the unit tests. The Worker tests
+`pnpm --filter @shareskill/panel test` runs the unit tests. The Worker tests
 (`worker/test/panel.test.ts`) cover `panel_snapshot` / `open_control_panel`
 and the resource. For a manual integration check, render it in the ext-apps
 [`examples/basic-host`](https://github.com/modelcontextprotocol/ext-apps/tree/main/examples/basic-host)

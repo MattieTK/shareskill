@@ -1,16 +1,16 @@
-import { CLIENT_PATHS, type ClientPathContext, type ClientPaths, type HookSupport, type LocalClientId } from "@skillshare/core";
+import { CLIENT_PATHS, type ClientPathContext, type ClientPaths, type HookSupport, type LocalClientId } from "@shareskill/core";
 import { join } from "node:path";
 import type { Ctx } from "../context.ts";
 
 /**
- * Local agent clients skillshare can install into.
+ * Local agent clients shareskill can install into.
  *
  * The table itself (paths, relocation env vars, hooks, doc sources) lives in
- * @skillshare/core (`packages/core/src/clients.ts`) so the Worker's
- * `setup_skillshare` tool shows the same folders. This module binds it to a
+ * @shareskill/core (`packages/core/src/clients.ts`) so the Worker's
+ * `setup_shareskill` tool shows the same folders. This module binds it to a
  * CLI context: the real home, environment and `node:path` join.
  */
-export { LOCAL_CLIENT_IDS, type HookSupport, type LocalClientId } from "@skillshare/core";
+export { LOCAL_CLIENT_IDS, type HookSupport, type LocalClientId } from "@shareskill/core";
 
 export interface ClientDef {
   id: LocalClientId;
@@ -30,7 +30,7 @@ export interface ClientDef {
   /** Skill directory names the client reserves. */
   reservedNames: string[];
   hook(ctx: Ctx): HookSupport;
-  /** Documentation sources (shown by `skillshare clients --json`). */
+  /** Documentation sources (shown by `shareskill clients --json`). */
   sources: string[];
 }
 

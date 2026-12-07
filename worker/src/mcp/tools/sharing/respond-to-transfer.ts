@@ -1,4 +1,4 @@
-import { RespondTransferRequestSchema } from "@skillshare/core/api";
+import { RespondTransferRequestSchema } from "@shareskill/core/api";
 import { z } from "zod";
 import { respondToTransfer } from "../../../services/transfers.ts";
 import { defineTool, jsonResult } from "../../tool.ts";

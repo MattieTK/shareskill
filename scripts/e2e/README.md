@@ -2,7 +2,7 @@
 
 `pnpm e2e` (from the repo root) proves the three packages work together:
 
-1. builds the CLI (`cli/dist/skillshare.mjs`);
+1. builds the CLI (`cli/dist/shareskill.mjs`);
 2. applies the D1 migrations to a **fresh** local state directory and starts the
    Worker with `cf dev` on `127.0.0.1:<free port>` (localhost only), dev auth on;
 3. runs **scenario A** (CLI only) and **scenario B** (MCP, with the MCP TypeScript
@@ -25,16 +25,16 @@ from `worker/node_modules` and never deploys anything.
 
 Nothing touches your machine's real configuration:
 
-- **Worker state and vars.** `cf dev` runs with `SKILLSHARE_DEV_STATE_DIR` (its
-  own D1/KV/R2/DO state) and `SKILLSHARE_DEV_VARS_DIR` (its own `.dev.vars` with
+- **Worker state and vars.** `cf dev` runs with `SHARESKILL_DEV_STATE_DIR` (its
+  own D1/KV/R2/DO state) and `SHARESKILL_DEV_VARS_DIR` (its own `.dev.vars` with
   fresh random keys), both under a temp directory; see `worker/vite.config.ts`.
   Your `worker/.cloudflare/state` and `worker/.dev.vars` are not read or written.
-  The company domain is `e2e.example.com`, set with `SKILLSHARE_DEV_COMPANY_DOMAINS`
+  The company domain is `e2e.example.com`, set with `SHARESKILL_DEV_COMPANY_DOMAINS`
   (see `worker/cloudflare.config.ts`).
-- **CLI.** Every `skillshare` process gets an environment built from scratch:
-  `PATH`, a fake `HOME`, its own `SKILLSHARE_HOME`, and `SKILLSHARE_NO_BROWSER=1`.
+- **CLI.** Every `shareskill` process gets an environment built from scratch:
+  `PATH`, a fake `HOME`, its own `SHARESKILL_HOME`, and `SHARESKILL_NO_BROWSER=1`.
   Variables such as `CLAUDE_CONFIG_DIR`, `CODEX_HOME` or `XDG_CONFIG_HOME` from
-  your shell are never passed on. The first step checks, with `skillshare clients
+  your shell are never passed on. The first step checks, with `shareskill clients
   --json`, that every client directory and hook file resolves inside the fake
   HOME, and the run fails if the sample skill ever appears in your real
   `~/.claude/skills` or `~/.agents/skills`.
@@ -52,7 +52,7 @@ Nothing touches your machine's real configuration:
 | A1 | alice publishes `e2e-sample-skill` (SKILL.md, `references/guide.md`, executable `scripts/hello.sh`) |
 | A2 | bob's `search` finds nothing, `info` is `not_found` |
 | A3 | alice `share --email bob --visibility people` (grants only apply while visibility is `people`) |
-| A4 | bob `search`, `info` (SKILL.md between untrusted-content delimiters), `install --client claude-code --client codex`; files, executable bit and `.skillshare.json` marker checked in both folders |
+| A4 | bob `search`, `info` (SKILL.md between untrusted-content delimiters), `install --client claude-code --client codex`; files, executable bit and `.shareskill.json` marker checked in both folders |
 | A5 | alice publishes v2 (adds `references/faq.md`) |
 | A6 | bob `update --check` (diff shows the added file), then `update` |
 | A7 | alice `share --visibility company`: the CLI prints the confirmation URL and polls; the script signs alice in and presses Confirm; the CLI retries and succeeds |
@@ -73,7 +73,7 @@ protocol 2026-07-28.
 | Step | What happens |
 |---|---|
 | B1 | `initialize`: server name and instructions |
-| B2 | `tools/list` has the 15 v1 tools plus `set_skill_listed` and `setup_skillshare`; `whoami` reports no elicitation |
+| B2 | `tools/list` has the 15 v1 tools plus `set_skill_listed` and `setup_shareskill`; `whoami` reports no elicitation |
 | B3 | `search_skills` finds the seed |
 | B4 | `get_skill`: preamble, `<untrusted-skill-content skill=… version=…>`, exactly one real closing tag, the forged one neutralized as `&lt;/…` |
 | B5 | `use_skill_in_chat`: every text file in its own `<untrusted-skill-file path=…>` |
@@ -82,7 +82,7 @@ protocol 2026-07-28.
 | B8 | `publish_skill {begin_upload}`, its two shell steps (tar with `<skill-dir>` filled in, `curl -X PUT`), then `finalize_upload` |
 | B9a | a legacy client declaring elicitation gets no in-band prompt; then `share_skill … company` from a 2026-07-28 client that declares form elicitation: the server answers `input_required` (one elicitation + sealed `requestState`), the client accepts and retries, the skill becomes company-visible |
 | B9b | the same from a client without elicitation: `confirmation_required` with a URL and next step; re-calling early fails; after the browser confirmation the re-call with `confirmation_id` succeeds |
-| B10 | MCP Skills extension with `SkillsClient`: `skills/list` starts with the built-in `skill://<host>/_builtin/skillshare/SKILL.md` (read and verified, placeholders filled), then has carol's three skills as `skill://<host>/carol/<name>/SKILL.md`, `skills/get` and `resources/read` of SKILL.md and a reference file verify against the entry's digests; `set_skill_listed false` drops the seed from the list but it stays readable; `setup_skillshare client=claude-code` returns `~/.claude/skills/skillshare/SKILL.md` and the same SKILL.md |
+| B10 | MCP Skills extension with `SkillsClient`: `skills/list` starts with the built-in `skill://<host>/_builtin/shareskill/SKILL.md` (read and verified, placeholders filled), then has carol's three skills as `skill://<host>/carol/<name>/SKILL.md`, `skills/get` and `resources/read` of SKILL.md and a reference file verify against the entry's digests; `set_skill_listed false` drops the seed from the list but it stays readable; `setup_shareskill client=claude-code` returns `~/.claude/skills/shareskill/SKILL.md` and the same SKILL.md |
 
 ## Files
 

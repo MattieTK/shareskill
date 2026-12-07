@@ -1,4 +1,4 @@
-import { parseSkillId } from "@skillshare/core";
+import { parseSkillId } from "@shareskill/core";
 import { Api, type ApiOptions } from "../api.ts";
 import { type Config, loadConfig, normalizeServer } from "../config.ts";
 import type { ConfirmationOptions } from "../confirm.ts";
@@ -32,10 +32,10 @@ export function int(v: Values, k: string): number | undefined {
   return n;
 }
 
-/** Loads config, applying `--server` / `SKILLSHARE_SERVER`. */
+/** Loads config, applying `--server` / `SHARESKILL_SERVER`. */
 export async function config(c: Cmd): Promise<Config> {
   const cfg = await loadConfig(c.ctx);
-  const server = str(c.values, "server") ?? c.ctx.env.SKILLSHARE_SERVER;
+  const server = str(c.values, "server") ?? c.ctx.env.SHARESKILL_SERVER;
   if (server) {
     const normalized = normalizeServer(server);
     if (cfg.server && cfg.server !== normalized) {
@@ -54,7 +54,7 @@ export async function api(c: Cmd, opts?: ApiOptions): Promise<Api> {
 /** Positional skill id, `@ns/name` (the leading `@` is optional). */
 export function skillIdArg(c: Cmd, index = 0, what = "a skill id"): { id: string; namespace: string; name: string } {
   const raw = c.positionals[index];
-  if (!raw) throw usageError(`Missing ${what}.`, "Skill ids look like @handle/skill-name (see `skillshare search`).");
+  if (!raw) throw usageError(`Missing ${what}.`, "Skill ids look like @handle/skill-name (see `shareskill search`).");
   const parsed = parseSkillId(raw);
   if (!parsed) throw invalidId(raw);
   return { id: `@${parsed.namespace}/${parsed.name}`, ...parsed };

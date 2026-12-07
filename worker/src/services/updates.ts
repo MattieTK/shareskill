@@ -1,4 +1,4 @@
-import type { CheckUpdatesResponse, FileDiff, InstalledSkillRef, ManifestEntry, UnavailableSkill as CoreUnavailableSkill, UpdateInfo } from "@skillshare/core/api";
+import type { CheckUpdatesResponse, FileDiff, InstalledSkillRef, ManifestEntry, UnavailableSkill as CoreUnavailableSkill, UpdateInfo } from "@shareskill/core/api";
 import type { AppContext } from "../context.ts";
 import { all, type SkillRow, type SkillVersionRow } from "../db.ts";
 import { AppError } from "../errors.ts";
@@ -14,10 +14,10 @@ import { parseManifest, skillIdOf } from "./skills.ts";
  * id that never existed.
  */
 
-/** `UnavailableSkill` from @skillshare/core/api. */
+/** `UnavailableSkill` from @shareskill/core/api. */
 export type UnavailableSkill = CoreUnavailableSkill;
 
-/** `CheckUpdatesResponse` from @skillshare/core/api, with `unavailable` always set. */
+/** `CheckUpdatesResponse` from @shareskill/core/api, with `unavailable` always set. */
 export type CheckUpdatesResult = CheckUpdatesResponse & { updates: UpdateInfo[]; unavailable: UnavailableSkill[] };
 
 export function diffManifests(from: readonly ManifestEntry[], to: readonly ManifestEntry[]): FileDiff {

@@ -23,11 +23,11 @@ const FIXTURE_GUIDES: ClientGuide[] = [
 		rendersPanel: false,
 		cliInstall: true,
 		steps: [
-			{ title: "Add the server", body: "Run this in `a terminal`.", code: "claude mcp add --transport http skillshare {{MCP_URL}}", codeLang: "sh" },
-			{ title: "Sign in", body: "Type /mcp and pick skillshare." },
+			{ title: "Add the server", body: "Run this in `a terminal`.", code: "claude mcp add --transport http shareskill {{MCP_URL}}", codeLang: "sh" },
+			{ title: "Sign in", body: "Type /mcp and pick shareskill." },
 		],
-		tryPrompt: "List my skillshare skills from {{ORIGIN}}",
-		notes: ["Skills appear as /skillshare:<name>"],
+		tryPrompt: "List my shareskill skills from {{ORIGIN}}",
+		notes: ["Skills appear as /shareskill:<name>"],
 		sources: ["https://docs.example.com/claude-code/mcp", "javascript:alert(1)"],
 		verifiedOn: "2026-12-07",
 	},
@@ -39,8 +39,8 @@ const FIXTURE_GUIDES: ClientGuide[] = [
 		skillsOverMcp: "no",
 		rendersPanel: false,
 		cliInstall: true,
-		steps: [{ title: "Edit the config", code: '[mcp_servers.skillshare]\nurl = "{{MCP_URL}}"', codeLang: "toml", file: "~/.codex/config.toml" }],
-		tryPrompt: "Search skillshare",
+		steps: [{ title: "Edit the config", code: '[mcp_servers.shareskill]\nurl = "{{MCP_URL}}"', codeLang: "toml", file: "~/.codex/config.toml" }],
+		tryPrompt: "Search shareskill",
 		sources: [],
 		verifiedOn: "2026-12-07",
 	},
@@ -68,7 +68,7 @@ async function page(path: string, user?: User): Promise<Response> {
 }
 
 function csrfOf(body: string): string {
-	const match = /<meta name="skillshare-csrf" content="([^"]+)">/.exec(body);
+	const match = /<meta name="shareskill-csrf" content="([^"]+)">/.exec(body);
 	expect(match, "csrf meta").toBeTruthy();
 	return match![1]!;
 }
@@ -121,8 +121,8 @@ describe("GET / (home)", () => {
 		expect(body).toContain('<a href="/account">Account</a>');
 		expect(body).not.toContain('href="/admin"');
 		expect(body).toMatch(/<form method="post" action="\/logout"><button type="submit">Sign out<\/button><\/form>/);
-		expect(body).toContain('href="/skills/skillshare/SKILL.md"');
-		expect(body).toContain(`skillshare login --server ${ORIGIN}`);
+		expect(body).toContain('href="/skills/shareskill/SKILL.md"');
+		expect(body).toContain(`shareskill login --server ${ORIGIN}`);
 		expect(body).not.toContain("{{");
 		const csp = response.headers.get("Content-Security-Policy")!;
 		expect(csp).toContain(`script-src ${await scriptHash(PAGE_SCRIPT)};`);
@@ -145,29 +145,29 @@ describe("GET / (home)", () => {
 			user,
 			origin: "https://skills.acme.test",
 			guides: FIXTURE_GUIDES,
-			genericPrompt: "Connect to {{MCP_URL}} on {{HOST}} then call setup_skillshare. <b>bold</b>",
+			genericPrompt: "Connect to {{MCP_URL}} on {{HOST}} then call setup_shareskill. <b>bold</b>",
 		}).value;
 
 		expect(out).not.toContain("{{");
-		expect(out).toContain("claude mcp add --transport http skillshare https://skills.acme.test/mcp");
+		expect(out).toContain("claude mcp add --transport http shareskill https://skills.acme.test/mcp");
 		expect(out).toContain("Terminal agent at skills.acme.test");
-		expect(out).toContain("List my skillshare skills from https://skills.acme.test");
+		expect(out).toContain("List my shareskill skills from https://skills.acme.test");
 		expect(out).toContain('url = &quot;https://skills.acme.test/mcp&quot;');
 		expect(out).toContain("~/.codex/config.toml");
-		expect(out).toContain("Connect to https://skills.acme.test/mcp on skills.acme.test then call setup_skillshare. &lt;b&gt;bold&lt;/b&gt;");
+		expect(out).toContain("Connect to https://skills.acme.test/mcp on skills.acme.test then call setup_shareskill. &lt;b&gt;bold&lt;/b&gt;");
 		expect(out).toContain("<code>a terminal</code>");
 
 		// Untrusted strings are text, never markup.
 		expect(out).not.toContain("<img src=x");
 		expect(out).toContain("Codex &lt;img src=x onerror=alert(1)&gt;");
 		expect(out).not.toContain("<script>alert(1)");
-		expect(out).toContain("Skills appear as /skillshare:&lt;name&gt;");
+		expect(out).toContain("Skills appear as /shareskill:&lt;name&gt;");
 		// Only http(s) sources become links.
 		expect(out).toContain('href="https://docs.example.com/claude-code/mcp"');
 		expect(out).not.toContain("javascript:");
 
 		// Tabs: one tablist remembered per browser, first selected, others hidden.
-		expect(out).toContain('role="tablist" aria-label="Your agent" data-remember="skillshare.client"');
+		expect(out).toContain('role="tablist" aria-label="Your agent" data-remember="shareskill.client"');
 		expect(out).toMatch(/role="tab" id="tab-claude-code" data-value="claude-code" aria-controls="guide-claude-code" aria-selected="true" tabindex="0"/);
 		expect(out).toMatch(/role="tab" id="tab-codex" data-value="codex" aria-controls="guide-codex" aria-selected="false" tabindex="-1"/);
 		expect(out).toMatch(/role="tabpanel" id="guide-claude-code" aria-labelledby="tab-claude-code" tabindex="0">/);
@@ -190,25 +190,25 @@ describe("GET / (home)", () => {
 		}).value;
 		expect(out).not.toContain('role="tablist"');
 		expect(out).toContain("https://s.example.com/mcp");
-		expect(out).toContain("setup_skillshare");
+		expect(out).toContain("setup_shareskill");
 	});
 });
 
-describe("GET /skills/skillshare/SKILL.md", () => {
+describe("GET /skills/shareskill/SKILL.md", () => {
 	it("requires a session", async () => {
-		const response = await workerFetch("/skills/skillshare/SKILL.md");
+		const response = await workerFetch("/skills/shareskill/SKILL.md");
 		expect(response.status).toBe(302);
-		expect(response.headers.get("Location")).toBe(`${ORIGIN}/login?return_to=%2Fskills%2Fskillshare%2FSKILL.md`);
+		expect(response.headers.get("Location")).toBe(`${ORIGIN}/login?return_to=%2Fskills%2Fshareskill%2FSKILL.md`);
 	});
 
 	it("downloads the filled skill as markdown", async () => {
 		const user = await createUser(uniqueEmail("skill-dl"));
-		const response = await workerFetch("/skills/skillshare/SKILL.md", { headers: { Cookie: await cookieFor(user) } });
+		const response = await workerFetch("/skills/shareskill/SKILL.md", { headers: { Cookie: await cookieFor(user) } });
 		expect(response.status).toBe(200);
 		expect(response.headers.get("Content-Type")).toBe("text/markdown; charset=utf-8");
 		expect(response.headers.get("Content-Disposition")).toBe('attachment; filename="SKILL.md"');
 		const text = await response.text();
-		expect(text).toMatch(/^---\n[\s\S]*name: skillshare/);
+		expect(text).toMatch(/^---\n[\s\S]*name: shareskill/);
 		expect(text).not.toContain("{{ORIGIN}}");
 		expect(text).not.toContain("{{MCP_URL}}");
 	});

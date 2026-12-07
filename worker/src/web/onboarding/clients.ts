@@ -3,7 +3,7 @@
  *
  * Content contract shared by the page (rendering) and the guides (data).
  * Strings may contain these placeholders, substituted by `fillPlaceholders`:
- *   {{ORIGIN}}   the skillshare origin, e.g. https://skillshare.example.com
+ *   {{ORIGIN}}   the shareskill origin, e.g. https://shareskill.example.com
  *   {{MCP_URL}}  {{ORIGIN}}/mcp
  *   {{HOST}}     the hostname of {{ORIGIN}}
  * Every command, path and menu location must be verified against the
@@ -34,7 +34,7 @@ export interface ClientGuide {
 	skillsOverMcp: "yes" | "beta" | "experimental" | "no";
 	/** Whether this client renders the MCP Apps control panel. */
 	rendersPanel: boolean;
-	/** Whether the skillshare CLI can install skills into this client's skills folder. */
+	/** Whether the shareskill CLI can install skills into this client's skills folder. */
 	cliInstall: boolean;
 	steps: GuideStep[];
 	/** A prompt to type in the client to check everything works. */
@@ -46,7 +46,7 @@ export interface ClientGuide {
 	verifiedOn: string;
 }
 
-const TRY_PROMPT = "What skills have my colleagues shared with me on skillshare?";
+const TRY_PROMPT = "What skills have my colleagues shared with me on shareskill?";
 const VERIFIED_ON = "2026-12-07";
 
 export const clientGuides: ClientGuide[] = [
@@ -60,25 +60,25 @@ export const clientGuides: ClientGuide[] = [
 		cliInstall: true,
 		steps: [
 			{
-				title: "Add the skillshare MCP server",
-				body: "Run this in your shell. `--scope user` makes skillshare available in every project.",
-				code: "claude mcp add --transport http skillshare --scope user {{MCP_URL}}",
+				title: "Add the shareskill MCP server",
+				body: "Run this in your shell. `--scope user` makes shareskill available in every project.",
+				code: "claude mcp add --transport http shareskill --scope user {{MCP_URL}}",
 				codeLang: "sh",
 			},
 			{
 				title: "Sign in",
-				body: "Run this and finish signing in in the browser it opens. Or, inside a Claude Code session, run `/mcp`, select skillshare and follow the browser steps. On a machine without a browser, add `--no-browser` and open the printed link yourself.",
-				code: "claude mcp login skillshare",
+				body: "Run this and finish signing in in the browser it opens. Or, inside a Claude Code session, run `/mcp`, select shareskill and follow the browser steps. On a machine without a browser, add `--no-browser` and open the printed link yourself.",
+				code: "claude mcp login shareskill",
 				codeLang: "sh",
 			},
 			{
 				title: "Use your shared skills",
-				body: "With Claude Code v2.1.331 or later, skills in your skillshare skill list show up as native skills named `skillshare:<skill>`. Type `/` or run `/skills` to see them, or just ask Claude. That includes `skillshare:skillshare`, which teaches Claude how to use skillshare itself.\n\nSkills over MCP is a public beta. It is on for Pro, Max and Ultra plans. On Team and Enterprise plans, your admin has to allow it (`disableDirectMcpSkills: false` in managed settings).",
+				body: "With Claude Code v2.1.331 or later, skills in your shareskill skill list show up as native skills named `shareskill:<skill>`. Type `/` or run `/skills` to see them, or just ask Claude. That includes `shareskill:shareskill`, which teaches Claude how to use shareskill itself.\n\nSkills over MCP is a public beta. It is on for Pro, Max and Ultra plans. On Team and Enterprise plans, your admin has to allow it (`disableDirectMcpSkills: false` in managed settings).",
 			},
 			{
-				title: "Optional: install the CLI and the skillshare skill on disk",
-				body: "To put skills in `~/.claude/skills` (to use them offline, or where skills over MCP isn't available), install the skillshare CLI (see the CLI section on this page) and run the commands below. To add only the skillshare skill by hand, download it from {{ORIGIN}}/skills/skillshare/SKILL.md and save it as `~/.claude/skills/skillshare/SKILL.md`.",
-				code: "skillshare login --server {{ORIGIN}}\nskillshare install-self-skill --client claude-code\nskillshare hooks install --client claude-code   # check for skill updates when a session starts",
+				title: "Optional: install the CLI and the shareskill skill on disk",
+				body: "To put skills in `~/.claude/skills` (to use them offline, or where skills over MCP isn't available), install the shareskill CLI (see the CLI section on this page) and run the commands below. To add only the shareskill skill by hand, download it from {{ORIGIN}}/skills/shareskill/SKILL.md and save it as `~/.claude/skills/shareskill/SKILL.md`.",
+				code: "shareskill login --server {{ORIGIN}}\nshareskill install-self-skill --client claude-code\nshareskill hooks install --client claude-code   # check for skill updates when a session starts",
 				codeLang: "sh",
 			},
 			{
@@ -90,7 +90,7 @@ export const clientGuides: ClientGuide[] = [
 		notes: [
 			"Claude Code doesn't render the control panel (MCP Apps). Use the one on your Account page, or ask Claude: the same actions are available as tools.",
 			"Skills over MCP isn't available in `claude -p`, cloud sessions, the Agent SDK, with a custom `ANTHROPIC_BASE_URL`, and is still rolling out for API key and Console logins. The tools work everywhere.",
-			"If no skillshare skills appear, check that `/mcp` shows skillshare as connected, then see the MCP skills troubleshooting table in Claude Code's docs. Installing with the CLI always works.",
+			"If no shareskill skills appear, check that `/mcp` shows shareskill as connected, then see the MCP skills troubleshooting table in Claude Code's docs. Installing with the CLI always works.",
 		],
 		sources: ["https://code.claude.com/docs/en/mcp", "https://code.claude.com/docs/en/skills"],
 		verifiedOn: VERIFIED_ON,
@@ -105,34 +105,34 @@ export const clientGuides: ClientGuide[] = [
 		cliInstall: false,
 		steps: [
 			{
-				title: "Add skillshare as a custom connector",
+				title: "Add shareskill as a custom connector",
 				body: "On claude.ai, open Customize > Connectors (claude.ai/customize/connectors), select Add, then Add custom connector.\n\nOn a Team or Enterprise plan, an Owner adds it once for everyone instead, in Organization settings > Connectors: Add, the custom connector option, then Web if asked. Members then go straight to step 3.",
 			},
 			{
 				title: "Enter the server URL",
-				body: "Paste this URL, click Continue and name the connector skillshare. Keep the sign-in settings Claude detects (OAuth). If it asks you to pick an OAuth client, choose Automatic registration (DCR). Then click Add.",
+				body: "Paste this URL, click Continue and name the connector shareskill. Keep the sign-in settings Claude detects (OAuth). If it asks you to pick an OAuth client, choose Automatic registration (DCR). Then click Add.",
 				code: "{{MCP_URL}}",
 				codeLang: "text",
 			},
 			{
 				title: "Connect and sign in",
-				body: "Click Connect on the skillshare connector and finish signing in in the browser. Connectors are saved to your Claude account, so Claude Desktop and the mobile apps get skillshare too.",
+				body: "Click Connect on the shareskill connector and finish signing in in the browser. Connectors are saved to your Claude account, so Claude Desktop and the mobile apps get shareskill too.",
 			},
 			{
 				title: "Open the control panel",
-				body: "Ask Claude to \"open my skillshare control panel\" to manage sharing, your skill list and transfers right in the chat.\n\nOn claude.ai on the web, skills shared with you also show up as native skills (Skills over MCP, beta). Where they don't, Claude reads a skill inline with the `use_skill_in_chat` tool.",
+				body: "Ask Claude to \"open my shareskill control panel\" to manage sharing, your skill list and transfers right in the chat.\n\nOn claude.ai on the web, skills shared with you also show up as native skills (Skills over MCP, beta). Where they don't, Claude reads a skill inline with the `use_skill_in_chat` tool.",
 			},
 			{
 				title: "Try it",
-				body: "Start a new chat, check that skillshare is turned on under Connectors in the + menu, and ask the prompt below.",
+				body: "Start a new chat, check that shareskill is turned on under Connectors in the + menu, and ask the prompt below.",
 			},
 		],
 		tryPrompt: TRY_PROMPT,
 		notes: [
 			"Custom connectors work on Free (one custom connector), Pro, Max, Ultra, Team and Enterprise plans.",
 			"Skills over MCP is in beta on claude.ai on the web. It is on by default for Pro, Max and Ultra. On Team, an Owner turns on Skills over MCP in Organization settings > Connectors, and Skills must also be on. It isn't on the web for Enterprise yet, and the Claude desktop app doesn't load skills from connectors.",
-			"To get the skillshare skill where skills over MCP isn't available: download it from {{ORIGIN}}/skills/skillshare/SKILL.md, put it in a folder named `skillshare`, zip that folder, and upload it in Customize > Skills (+, Create skill, Upload a skill). This needs Code execution and file creation turned on.",
-			"Claude connects to skillshare from Anthropic's cloud, so the server must be reachable from the internet on port 443. If sign-in fails with a redirect URI error, ask your skillshare admin to allow `https://claude.ai/api/mcp/auth_callback`.",
+			"To get the shareskill skill where skills over MCP isn't available: download it from {{ORIGIN}}/skills/shareskill/SKILL.md, put it in a folder named `shareskill`, zip that folder, and upload it in Customize > Skills (+, Create skill, Upload a skill). This needs Code execution and file creation turned on.",
+			"Claude connects to shareskill from Anthropic's cloud, so the server must be reachable from the internet on port 443. If sign-in fails with a redirect URI error, ask your shareskill admin to allow `https://claude.ai/api/mcp/auth_callback`.",
 			"Claude Desktop's Code tab is Claude Code: follow the Claude Code guide there.",
 		],
 		sources: [
@@ -155,28 +155,28 @@ export const clientGuides: ClientGuide[] = [
 		cliInstall: true,
 		steps: [
 			{
-				title: "Add the skillshare MCP server",
-				body: "Run this in your shell. Codex detects that skillshare uses OAuth and opens your browser to sign in. The Codex IDE extension and Codex in the ChatGPT desktop app share this configuration.",
-				code: "codex mcp add skillshare --url {{MCP_URL}}",
+				title: "Add the shareskill MCP server",
+				body: "Run this in your shell. Codex detects that shareskill uses OAuth and opens your browser to sign in. The Codex IDE extension and Codex in the ChatGPT desktop app share this configuration.",
+				code: "codex mcp add shareskill --url {{MCP_URL}}",
 				codeLang: "sh",
 			},
 			{
 				title: "Or add it to config.toml",
 				body: "If you prefer editing the file, add this block instead, then sign in (next step).",
-				code: '[mcp_servers.skillshare]\nurl = "{{MCP_URL}}"',
+				code: '[mcp_servers.shareskill]\nurl = "{{MCP_URL}}"',
 				codeLang: "toml",
 				file: "~/.codex/config.toml",
 			},
 			{
 				title: "Sign in",
 				body: "If the browser didn't open, or you edited the file, run this and finish signing in in the browser. On a machine without a browser, add `--no-browser`.",
-				code: "codex mcp login skillshare",
+				code: "codex mcp login shareskill",
 				codeLang: "sh",
 			},
 			{
-				title: "Install the CLI and the skillshare skill",
-				body: "Codex doesn't load skills over MCP yet, so install skills on disk. Install the skillshare CLI (see the CLI section on this page), then run the commands below. To add only the skillshare skill by hand, download it from {{ORIGIN}}/skills/skillshare/SKILL.md and save it as `~/.agents/skills/skillshare/SKILL.md`.",
-				code: "skillshare login --server {{ORIGIN}}\nskillshare install-self-skill --client codex\nskillshare hooks install --client codex   # then trust the hook in /hooks",
+				title: "Install the CLI and the shareskill skill",
+				body: "Codex doesn't load skills over MCP yet, so install skills on disk. Install the shareskill CLI (see the CLI section on this page), then run the commands below. To add only the shareskill skill by hand, download it from {{ORIGIN}}/skills/shareskill/SKILL.md and save it as `~/.agents/skills/shareskill/SKILL.md`.",
+				code: "shareskill login --server {{ORIGIN}}\nshareskill install-self-skill --client codex\nshareskill hooks install --client codex   # then trust the hook in /hooks",
 				codeLang: "sh",
 			},
 			{
@@ -209,35 +209,35 @@ export const clientGuides: ClientGuide[] = [
 		cliInstall: true,
 		steps: [
 			{
-				title: "Add the skillshare MCP server",
-				body: "On OpenCode 2, run this. `--global` makes skillshare available in every project.",
-				code: "opencode mcp add skillshare --global --url {{MCP_URL}}",
+				title: "Add the shareskill MCP server",
+				body: "On OpenCode 2, run this. `--global` makes shareskill available in every project.",
+				code: "opencode mcp add shareskill --global --url {{MCP_URL}}",
 				codeLang: "sh",
 			},
 			{
 				title: "Or, on OpenCode 1.x, edit opencode.json",
-				body: "Add the skillshare entry to the `mcp` block of your global config, keeping what's already there. OpenCode 2 also accepts this form.",
-				code: '{\n  "$schema": "https://opencode.ai/config.json",\n  "mcp": {\n    "skillshare": {\n      "type": "remote",\n      "url": "{{MCP_URL}}",\n      "enabled": true\n    }\n  }\n}',
+				body: "Add the shareskill entry to the `mcp` block of your global config, keeping what's already there. OpenCode 2 also accepts this form.",
+				code: '{\n  "$schema": "https://opencode.ai/config.json",\n  "mcp": {\n    "shareskill": {\n      "type": "remote",\n      "url": "{{MCP_URL}}",\n      "enabled": true\n    }\n  }\n}',
 				codeLang: "json",
 				file: "~/.config/opencode/opencode.json",
 			},
 			{
 				title: "Sign in",
-				body: "Run this and finish signing in in the browser. Inside OpenCode 2 you can also run `/mcps` and select skillshare.",
-				code: "opencode mcp auth skillshare",
+				body: "Run this and finish signing in in the browser. Inside OpenCode 2 you can also run `/mcps` and select shareskill.",
+				code: "opencode mcp auth shareskill",
 				codeLang: "sh",
 			},
 			{
 				title: "Optional: turn on skills over MCP (experimental)",
-				body: "OpenCode 2.4.2 and later can load skills from skillshare as native skills named `skillshare:<skill>`, behind an experimental flag. Add this to the same config file, or set `OPENCODE_FLAGS=mcp_skills` in your environment.",
+				body: "OpenCode 2.4.2 and later can load skills from shareskill as native skills named `shareskill:<skill>`, behind an experimental flag. Add this to the same config file, or set `OPENCODE_FLAGS=mcp_skills` in your environment.",
 				code: '{\n  "experimental": {\n    "mcp_skills": true\n  }\n}',
 				codeLang: "json",
 				file: "~/.config/opencode/opencode.json",
 			},
 			{
-				title: "Optional: install the CLI and the skillshare skill",
-				body: "To put skills on disk, install the skillshare CLI (see the CLI section on this page) and run the commands below. To add only the skillshare skill by hand, download it from {{ORIGIN}}/skills/skillshare/SKILL.md and save it as `~/.config/opencode/skills/skillshare/SKILL.md`.",
-				code: "skillshare login --server {{ORIGIN}}\nskillshare install-self-skill --client opencode",
+				title: "Optional: install the CLI and the shareskill skill",
+				body: "To put skills on disk, install the shareskill CLI (see the CLI section on this page) and run the commands below. To add only the shareskill skill by hand, download it from {{ORIGIN}}/skills/shareskill/SKILL.md and save it as `~/.config/opencode/skills/shareskill/SKILL.md`.",
+				code: "shareskill login --server {{ORIGIN}}\nshareskill install-self-skill --client opencode",
 				codeLang: "sh",
 			},
 			{
@@ -271,28 +271,28 @@ export const clientGuides: ClientGuide[] = [
 		cliInstall: true,
 		steps: [
 			{
-				title: "Add the skillshare MCP server",
-				body: "Pi has MCP built in (Pi 0.99.0 or later; 1.5.0 or later recommended). Run this to add skillshare for every project.",
-				code: "pi mcp add skillshare --url {{MCP_URL}}",
+				title: "Add the shareskill MCP server",
+				body: "Pi has MCP built in (Pi 0.99.0 or later; 1.5.0 or later recommended). Run this to add shareskill for every project.",
+				code: "pi mcp add shareskill --url {{MCP_URL}}",
 				codeLang: "sh",
 			},
 			{
 				title: "Or add it to mcp.json",
-				body: "If you prefer editing the file, add skillshare under `mcpServers`, keeping any servers already there. Don't add an Authorization header: Pi only signs in with OAuth when there isn't one.",
-				code: '{\n  "mcpServers": {\n    "skillshare": {\n      "url": "{{MCP_URL}}"\n    }\n  }\n}',
+				body: "If you prefer editing the file, add shareskill under `mcpServers`, keeping any servers already there. Don't add an Authorization header: Pi only signs in with OAuth when there isn't one.",
+				code: '{\n  "mcpServers": {\n    "shareskill": {\n      "url": "{{MCP_URL}}"\n    }\n  }\n}',
 				codeLang: "json",
 				file: "~/.pi/agent/mcp.json",
 			},
 			{
 				title: "Sign in",
 				body: "Run this and approve the sign-in in the browser it opens. Inside Pi you can also run `/mcp` and choose Sign in. If Pi was already running, run `/reload` first.",
-				code: "pi mcp login skillshare",
+				code: "pi mcp login shareskill",
 				codeLang: "sh",
 			},
 			{
-				title: "Install the CLI and the skillshare skill",
-				body: "Pi doesn't load skills over MCP, so install skills on disk. Install the skillshare CLI (see the CLI section on this page), then run the commands below. To add only the skillshare skill by hand, download it from {{ORIGIN}}/skills/skillshare/SKILL.md and save it as `~/.pi/agent/skills/skillshare/SKILL.md`.",
-				code: "skillshare login --server {{ORIGIN}}\nskillshare install-self-skill --client pi\nskillshare hooks install --client pi   # check for skill updates when Pi starts",
+				title: "Install the CLI and the shareskill skill",
+				body: "Pi doesn't load skills over MCP, so install skills on disk. Install the shareskill CLI (see the CLI section on this page), then run the commands below. To add only the shareskill skill by hand, download it from {{ORIGIN}}/skills/shareskill/SKILL.md and save it as `~/.pi/agent/skills/shareskill/SKILL.md`.",
+				code: "shareskill login --server {{ORIGIN}}\nshareskill install-self-skill --client pi\nshareskill hooks install --client pi   # check for skill updates when Pi starts",
 				codeLang: "sh",
 			},
 			{
@@ -324,32 +324,32 @@ export const clientGuides: ClientGuide[] = [
 		steps: [
 			{
 				title: "Check who can add it",
-				body: "Custom MCP servers need ChatGPT Business, Enterprise or Edu (Pro gets read-only access). On Business, only workspace admins and owners can add one, so ask an admin to add skillshare for your workspace. On Enterprise and Edu, admins can grant the \"Create plugins with MCPs\" permission.",
+				body: "Custom MCP servers need ChatGPT Business, Enterprise or Edu (Pro gets read-only access). On Business, only workspace admins and owners can add one, so ask an admin to add shareskill for your workspace. On Enterprise and Edu, admins can grant the \"Create plugins with MCPs\" permission.",
 			},
 			{
-				title: "Add skillshare as a custom MCP server",
-				body: "On chatgpt.com, open Plugins, select +, then Add custom MCP server. Name it skillshare, paste this URL as the Server URL under Connection, and choose OAuth for authentication. Select \"I understand and want to continue\", then Create as a plugin.",
+				title: "Add shareskill as a custom MCP server",
+				body: "On chatgpt.com, open Plugins, select +, then Add custom MCP server. Name it shareskill, paste this URL as the Server URL under Connection, and choose OAuth for authentication. Select \"I understand and want to continue\", then Create as a plugin.",
 				code: "{{MCP_URL}}",
 				codeLang: "text",
 			},
 			{
 				title: "Install it and sign in",
-				body: "Install the skillshare plugin and finish signing in in the browser window it opens.",
+				body: "Install the shareskill plugin and finish signing in in the browser window it opens.",
 			},
 			{
 				title: "Use skills in the chat",
-				body: "ChatGPT has no skills folder and doesn't load skills over MCP, so ask for a skill by name and ChatGPT reads it inline with the `use_skill_in_chat` tool. Ask to \"open my skillshare control panel\" to manage sharing and transfers in the chat.",
+				body: "ChatGPT has no skills folder and doesn't load skills over MCP, so ask for a skill by name and ChatGPT reads it inline with the `use_skill_in_chat` tool. Ask to \"open my shareskill control panel\" to manage sharing and transfers in the chat.",
 			},
 			{
 				title: "Try it",
-				body: "Start a new chat with skillshare turned on and ask the prompt below.",
+				body: "Start a new chat with shareskill turned on and ask the prompt below.",
 			},
 		],
 		tryPrompt: TRY_PROMPT,
 		notes: [
 			"Custom MCP servers work in ChatGPT on the web only, not in the mobile apps.",
-			"ChatGPT asks you to approve every tool that changes something (sharing, publishing). Making a skill company-wide, transferring or deleting it also needs your confirmation on skillshare.",
-			"If sign-in fails with a redirect URI error, ask your skillshare admin to allow ChatGPT's redirect URL (`https://chatgpt.com/connector_platform_oauth_redirect`, or the one shown on the plugin's settings page).",
+			"ChatGPT asks you to approve every tool that changes something (sharing, publishing). Making a skill company-wide, transferring or deleting it also needs your confirmation on shareskill.",
+			"If sign-in fails with a redirect URI error, ask your shareskill admin to allow ChatGPT's redirect URL (`https://chatgpt.com/connector_platform_oauth_redirect`, or the one shown on the plugin's settings page).",
 		],
 		sources: [
 			"https://help.openai.com/en/articles/12584461",
@@ -363,23 +363,23 @@ export const clientGuides: ClientGuide[] = [
 
 /**
  * A prompt the user can paste into any agent to get it to connect and set up
- * skillshare. Read-only by design: it never asks the agent to publish or share.
+ * shareskill. Read-only by design: it never asks the agent to publish or share.
  */
 export const genericSetupPrompt = [
-	"Set up skillshare, my company's private Agent Skills registry, for yourself.",
+	"Set up shareskill, my company's private Agent Skills registry, for yourself.",
 	"",
-	"1. Connect its MCP server at {{MCP_URL}} (remote, Streamable HTTP, OAuth sign-in) using your own harness's mechanism, under the name skillshare. For example:",
-	"   - Claude Code: claude mcp add --transport http skillshare --scope user {{MCP_URL}}",
-	"   - Codex: codex mcp add skillshare --url {{MCP_URL}}",
-	"   - OpenCode: opencode mcp add skillshare --global --url {{MCP_URL}} (OpenCode 1.x: a \"remote\" entry under \"mcp\" in ~/.config/opencode/opencode.json)",
-	"   - Pi: pi mcp add skillshare --url {{MCP_URL}}",
+	"1. Connect its MCP server at {{MCP_URL}} (remote, Streamable HTTP, OAuth sign-in) using your own harness's mechanism, under the name shareskill. For example:",
+	"   - Claude Code: claude mcp add --transport http shareskill --scope user {{MCP_URL}}",
+	"   - Codex: codex mcp add shareskill --url {{MCP_URL}}",
+	"   - OpenCode: opencode mcp add shareskill --global --url {{MCP_URL}} (OpenCode 1.x: a \"remote\" entry under \"mcp\" in ~/.config/opencode/opencode.json)",
+	"   - Pi: pi mcp add shareskill --url {{MCP_URL}}",
 	"   Don't add an API key or Authorization header. If you can't change your own configuration (for example in a chat app), tell me the exact steps for this app and wait while I do them.",
-	"2. Sign-in happens in my browser the first time the server connects (e.g. /mcp in Claude Code, codex mcp login skillshare, opencode mcp auth skillshare, pi mcp login skillshare). Start it or tell me how, and wait for me to finish. If the skillshare tools only appear after a restart or reload, tell me, and I'll paste this prompt again afterwards.",
-	"3. Call the skillshare tool setup_skillshare with client set to what you are: claude-code, codex, opencode, pi, or other. Save the SKILL.md it returns, exactly as given, where it says. If the skillshare CLI is installed and signed in, `skillshare install-self-skill` does this instead. If you can't write files, show me the path and the file so I can save it. New skills may only appear after a restart or reload.",
+	"2. Sign-in happens in my browser the first time the server connects (e.g. /mcp in Claude Code, codex mcp login shareskill, opencode mcp auth shareskill, pi mcp login shareskill). Start it or tell me how, and wait for me to finish. If the shareskill tools only appear after a restart or reload, tell me, and I'll paste this prompt again afterwards.",
+	"3. Call the shareskill tool setup_shareskill with client set to what you are: claude-code, codex, opencode, pi, or other. Save the SKILL.md it returns, exactly as given, where it says. If the shareskill CLI is installed and signed in, `shareskill install-self-skill` does this instead. If you can't write files, show me the path and the file so I can save it. New skills may only appear after a restart or reload.",
 	"4. Call whoami, then summarise who I'm signed in as and which skills are shared with me (search_skills).",
 	"",
 	"This is setup only: don't publish, share, unshare, transfer or delete anything, and don't change any skill's visibility or my skill list.",
 ].join("\n");
 
 /** Shared with the skill service and the CLI (same placeholder rules). */
-export { fillPlaceholders } from "@skillshare/core";
+export { fillPlaceholders } from "@shareskill/core";

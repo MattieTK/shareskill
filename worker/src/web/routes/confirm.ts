@@ -26,7 +26,7 @@ const encoder = new TextEncoder();
 async function csrfToken(env: Env, loaded: LoadedConfirmation, user: User): Promise<string> {
 	const key = await crypto.subtle.importKey(
 		"raw",
-		encoder.encode(`skillshare/confirm-csrf/v1:${cookieSecret(env)}`),
+		encoder.encode(`shareskill/confirm-csrf/v1:${cookieSecret(env)}`),
 		{ name: "HMAC", hash: "SHA-256" },
 		false,
 		["sign"],
@@ -55,7 +55,7 @@ ${rows.map(([key, value]) => html`<dt>${key.replaceAll("_", " ")}</dt><dd>${desc
 }
 
 const STATUS_TEXT: Record<Exclude<ConfirmationStatus, "pending">, { title: string; body: string }> = {
-	confirmed: { title: "Confirmed", body: "Go back to your agent or the skillshare CLI; it will finish the action now. You can close this page." },
+	confirmed: { title: "Confirmed", body: "Go back to your agent or the shareskill CLI; it will finish the action now. You can close this page." },
 	used: { title: "Already done", body: "This confirmation has already been used. You can close this page." },
 	cancelled: { title: "Cancelled", body: "Nothing was changed. You can close this page." },
 	expired: { title: "Expired", body: "This confirmation link has expired. Ask your agent or the CLI to start again." },
@@ -99,7 +99,7 @@ confirmPages.get("/confirm/:token", async (c) => {
 		page(
 			"Confirm",
 			html`<h1>${actionLabel(loaded.row.action)}?</h1>
-<p class="muted">Your agent or the skillshare CLI asked for your confirmation. This is exactly what will happen:</p>
+<p class="muted">Your agent or the shareskill CLI asked for your confirmation. This is exactly what will happen:</p>
 <div class="warn"><p>${loaded.envelope.message}</p></div>
 <div class="card">${detailsList(loaded, auth.user)}</div>
 <form method="post">

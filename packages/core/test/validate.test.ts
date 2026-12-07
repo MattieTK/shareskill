@@ -29,10 +29,10 @@ describe("validateBundle", () => {
     expect(r.ok).toBe(true);
     expect(r.skill).toEqual({
       name: "demo-skill",
-      description: "Demonstrates the bundle format. Use when testing skillshare bundles.",
+      description: "Demonstrates the bundle format. Use when testing shareskill bundles.",
       frontmatter: {
         name: "demo-skill",
-        description: "Demonstrates the bundle format. Use when testing skillshare bundles.",
+        description: "Demonstrates the bundle format. Use when testing shareskill bundles.",
       },
     });
     expect(r.sha256).toBe(await sha256Hex(bytes));
@@ -97,7 +97,7 @@ describe("validateBundle", () => {
       await packBundle(
         files({
           "scripts/run.sh": `#!/bin/sh\nexport GH=${tok}\n`,
-          "references/REFERENCE.md": `example: ${tok} <!-- skillshare:allow-secret -->\n`,
+          "references/REFERENCE.md": `example: ${tok} <!-- shareskill:allow-secret -->\n`,
         }),
       ),
     );

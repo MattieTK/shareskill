@@ -31,7 +31,7 @@ import { ElicitationUnavailableError, type ConfirmOutcome } from "./elicit.ts";
  *
  * The state is signed, not encrypted: it holds only hashes and the user id.
  * Its HMAC key is derived from COOKIE_ENCRYPTION_KEY with HKDF-SHA256
- * (info `skillshare/mcp-request-state/v1`), so no new secret is needed.
+ * (info `shareskill/mcp-request-state/v1`), so no new secret is needed.
  *
  * Legacy-era (2025) requests are served statelessly, one fresh server per
  * HTTP request, so the server cannot send `elicitation/create` and receive the
@@ -43,7 +43,7 @@ export const CONFIRM_INPUT_KEY = "confirm";
 /** How long the user has to answer an in-band confirmation. */
 export const CONFIRM_STATE_TTL_SECONDS = 15 * 60;
 
-const REQUEST_STATE_KEY_INFO = "skillshare/mcp-request-state/v1";
+const REQUEST_STATE_KEY_INFO = "shareskill/mcp-request-state/v1";
 
 interface ConfirmState {
 	v: 1;
@@ -82,7 +82,7 @@ export function requestStateKey(env: Env): Promise<Uint8Array> {
 			const encoder = new TextEncoder();
 			const material = await crypto.subtle.importKey("raw", encoder.encode(secret), "HKDF", false, ["deriveBits"]);
 			const bits = await crypto.subtle.deriveBits(
-				{ name: "HKDF", hash: "SHA-256", salt: encoder.encode("skillshare"), info: encoder.encode(REQUEST_STATE_KEY_INFO) },
+				{ name: "HKDF", hash: "SHA-256", salt: encoder.encode("shareskill"), info: encoder.encode(REQUEST_STATE_KEY_INFO) },
 				material,
 				256,
 			);

@@ -12,11 +12,11 @@ export interface TestCtx extends Ctx {
   answers: string[];
 }
 
-export async function tempDir(prefix = "skillshare-test-"): Promise<string> {
+export async function tempDir(prefix = "shareskill-test-"): Promise<string> {
   return mkdtemp(join(tmpdir(), prefix));
 }
 
-/** A context with a fake home + SKILLSHARE_HOME, empty PATH and captured output. */
+/** A context with a fake home + SHARESKILL_HOME, empty PATH and captured output. */
 export async function makeCtx(overrides: Partial<Ctx> & { envExtra?: Record<string, string> } = {}): Promise<TestCtx> {
   const root = await tempDir();
   const home = join(root, "home");
@@ -24,7 +24,7 @@ export async function makeCtx(overrides: Partial<Ctx> & { envExtra?: Record<stri
   const cwd = join(root, "work");
   await mkdir(cwd, { recursive: true });
   const ctx: TestCtx = {
-    env: { HOME: home, SKILLSHARE_HOME: join(root, "ss-home"), PATH: join(root, "bin"), ...(overrides.envExtra ?? {}) },
+    env: { HOME: home, SHARESKILL_HOME: join(root, "ss-home"), PATH: join(root, "bin"), ...(overrides.envExtra ?? {}) },
     cwd,
     home,
     platform: process.platform,

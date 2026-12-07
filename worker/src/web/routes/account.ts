@@ -25,7 +25,7 @@ import { BRIDGE_SCRIPT, PAGE_SCRIPT } from "../scripts.ts";
  *
  * The tools endpoint is what the iframe's tool calls reach, through the
  * bridge. It requires a signed-in browser user, a same-origin POST, a JSON
- * body and the `X-Skillshare-CSRF` token rendered into the page (HMAC bound to
+ * body and the `X-Shareskill-CSRF` token rendered into the page (HMAC bound to
  * the user and the session cookie, or to the user in edge mode, and expiring
  * with the session). Only the control panel's tools are allowed, and they run
  * with the same ToolContext as an MCP client without elicitation, so actions
@@ -44,7 +44,7 @@ export const ACCOUNT_TOOLS = new Set([
 	"delete_skill",
 ]);
 
-export const CSRF_HEADER = "X-Skillshare-CSRF";
+export const CSRF_HEADER = "X-Shareskill-CSRF";
 const CSRF_TTL_SECONDS = 12 * 60 * 60;
 const MAX_BODY_BYTES = 64 * 1024;
 
@@ -62,7 +62,7 @@ function sessionBinding(request: Request): string {
 async function csrfMac(env: Env, user: User, binding: string, exp: number): Promise<string> {
 	const key = await crypto.subtle.importKey(
 		"raw",
-		encoder.encode(`skillshare/account-csrf/v1:${cookieSecret(env)}`),
+		encoder.encode(`shareskill/account-csrf/v1:${cookieSecret(env)}`),
 		{ name: "HMAC", hash: "SHA-256" },
 		false,
 		["sign"],
@@ -177,8 +177,8 @@ ${stat(reach.mcp_users, "MCP users of your skills")}
 <div class="panel-head"><h2 id="panel-title">Control panel</h2><a href="/">Connect an agent</a></div>
 <p class="muted">Share your skills, choose which skills your agents see over MCP, and answer transfers. Making a skill company-wide, deleting it or transferring it still asks you to confirm on a separate page.</p>
 ${scriptTag(BRIDGE_SCRIPT)}
-<div class="frame"><iframe id="control-panel" title="skillshare control panel" sandbox="allow-scripts" referrerpolicy="no-referrer" srcdoc="${input.panel}"></iframe></div>
-<noscript><p class="warn">The control panel needs JavaScript. The same controls are available as MCP tools and in the <code>skillshare</code> CLI.</p></noscript>`;
+<div class="frame"><iframe id="control-panel" title="shareskill control panel" sandbox="allow-scripts" referrerpolicy="no-referrer" srcdoc="${input.panel}"></iframe></div>
+<noscript><p class="warn">The control panel needs JavaScript. The same controls are available as MCP tools and in the <code>shareskill</code> CLI.</p></noscript>`;
 }
 
 account.get("/account", async (c) => {
@@ -193,7 +193,7 @@ account.get("/account", async (c) => {
 	return shellResponse({
 		title: "Account",
 		nav: navFor(c.env, auth.user, "account"),
-		head: html`<meta name="skillshare-csrf" content="${csrf}">`,
+		head: html`<meta name="shareskill-csrf" content="${csrf}">`,
 		body: renderAccount({ profile, user: auth.user, reach, mode: signInMode(c.req.raw, c.env), panel: panelHtml }),
 		styles: ACCOUNT_STYLES,
 		// BRIDGE_SCRIPT sits in the body (before the iframe); PAGE_SCRIPT is appended.

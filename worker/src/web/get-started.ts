@@ -7,11 +7,11 @@ import { fillPlaceholders, type ClientGuide, type GuideStep } from "./onboarding
  * in. Signed in: "Get started", onboarding tailored to the user's agent: a
  * client picker (one tab per `ClientGuide` from onboarding/clients.ts, choice
  * remembered per browser), the generic "any agent" prompt, the CLI and the
- * skillshare skill download. Every guide string is filled with the real
+ * shareskill skill download. Every guide string is filled with the real
  * origin and MCP URL (`fillPlaceholders`) and rendered as text, never HTML.
  */
 
-export const CLIENT_STORAGE_KEY = "skillshare.client";
+export const CLIENT_STORAGE_KEY = "shareskill.client";
 
 export interface GetStartedInput {
 	user: User;
@@ -22,9 +22,9 @@ export interface GetStartedInput {
 }
 
 /** Used only while onboarding/clients.ts has no `genericSetupPrompt`. */
-const FALLBACK_PROMPT = `Connect to my company's skillshare server, a remote MCP server (Streamable HTTP) at {{MCP_URL}}.
-Add it to your MCP configuration under the name "skillshare", then tell me how to sign in (it opens my company sign-in in a browser).
-Once connected, call the skillshare tool setup_skillshare and save the skill it returns where it says, so you know how to find and install my colleagues' skills.`;
+const FALLBACK_PROMPT = `Connect to my company's shareskill server, a remote MCP server (Streamable HTTP) at {{MCP_URL}}.
+Add it to your MCP configuration under the name "shareskill", then tell me how to sign in (it opens my company sign-in in a browser).
+Once connected, call the shareskill tool setup_shareskill and save the skill it returns where it says, so you know how to find and install my colleagues' skills.`;
 
 const STYLES = `
 .hero{margin:0 0 1.5rem}
@@ -144,8 +144,8 @@ function whatYouGet(guide: ClientGuide): SafeHtml {
 	const mcp = SKILLS_OVER_MCP[guide.skillsOverMcp];
 	return html`<ul class="gets" aria-label="What you get in ${guide.name}">
 <li class="${mcp.cls}"><strong>Skills over MCP <span class="st">${mcp.status}</span></strong>${guide.skillsOverMcp === "no" ? "Use the tools, or install skills with the CLI." : "Skills shared with you show up as native skills."}</li>
-<li class="${guide.rendersPanel ? "on" : ""}"><strong>Control panel <span class="st">${guide.rendersPanel ? "Yes" : "No"}</span></strong>${guide.rendersPanel ? "Ask for your skillshare control panel in the chat." : html`Use the one on your <a href="/account">Account</a> page.`}</li>
-<li class="${guide.cliInstall ? "on" : ""}"><strong>CLI installs <span class="st">${guide.cliInstall ? "Yes" : "No"}</span></strong>${guide.cliInstall ? html`<code>skillshare install</code> puts skills on disk.` : "No local skills folder."}</li>
+<li class="${guide.rendersPanel ? "on" : ""}"><strong>Control panel <span class="st">${guide.rendersPanel ? "Yes" : "No"}</span></strong>${guide.rendersPanel ? "Ask for your shareskill control panel in the chat." : html`Use the one on your <a href="/account">Account</a> page.`}</li>
+<li class="${guide.cliInstall ? "on" : ""}"><strong>CLI installs <span class="st">${guide.cliInstall ? "Yes" : "No"}</span></strong>${guide.cliInstall ? html`<code>shareskill install</code> puts skills on disk.` : "No local skills folder."}</li>
 </ul>`;
 }
 
@@ -196,7 +196,7 @@ export function renderGetStarted(input: GetStartedInput): SafeHtml {
 
 	return html`<div class="hero">
 <h1>Get started</h1>
-<p class="lead">${firstName ? `Hi ${firstName}. ` : ""}Connect your agent to skillshare once. After that, skills your colleagues share with you are there when you work.</p>
+<p class="lead">${firstName ? `Hi ${firstName}. ` : ""}Connect your agent to shareskill once. After that, skills your colleagues share with you are there when you work.</p>
 <div class="server"><span class="k">Your MCP server</span><code id="${urlId}">${mcpUrl}</code><button type="button" class="copy" data-copy="${urlId}" aria-label="Copy the MCP server URL">Copy</button></div>
 </div>
 
@@ -208,32 +208,32 @@ ${guides.map((guide, i) => renderGuide(guide, origin, ids, i === 0))}`
 
 <div class="step-h"><span class="num" aria-hidden="true">${guides.length ? "2" : "1"}</span><h2 id="any">${guides.length ? "Using another agent? Paste one prompt" : "Paste this into your agent"}</h2></div>
 <section class="any" aria-labelledby="any">
-<p>This works in any agent that can add a remote MCP server. It connects skillshare, asks you to sign in with your company account, and installs the skillshare skill so the agent knows how to use it.</p>
+<p>This works in any agent that can add a remote MCP server. It connects shareskill, asks you to sign in with your company account, and installs the shareskill skill so the agent knows how to use it.</p>
 ${codeBlock(ids, prompt, { label: "Prompt for any agent", copyLabel: "Copy the setup prompt for any agent", wrap: true })}
 </section>
 
 <h2 id="cli">Install the CLI (optional)</h2>
-<p>The <code>skillshare</code> command installs skills as folders on disk for Claude Code, Codex, OpenCode and Pi, checks for updates when your agents start, and works offline. It needs Node.js 20.3 or later; ask whoever runs skillshare at your company where to get it (it is the <code>cli/</code> package of the skillshare repository).</p>
+<p>The <code>shareskill</code> command installs skills as folders on disk for Claude Code, Codex, OpenCode and Pi, checks for updates when your agents start, and works offline. It needs Node.js 20.3 or later; ask whoever runs shareskill at your company where to get it (it is the <code>cli/</code> package of the shareskill repository).</p>
 ${codeBlock(
 	ids,
-	`skillshare login --server ${origin}
-skillshare search
-skillshare install @handle/skill-name --all-detected
-skillshare hooks install
-skillshare install-self-skill`,
+	`shareskill login --server ${origin}
+shareskill search
+shareskill install @handle/skill-name --all-detected
+shareskill hooks install
+shareskill install-self-skill`,
 	{ label: "Terminal", copyLabel: "Copy the CLI commands" },
 )}
 <p class="muted">Signs in through your browser, finds skills you can see, installs one into every agent detected on this machine, checks for updates at session start, and teaches your agents to use the CLI.</p>
 
-<h2 id="skill">The skillshare skill</h2>
-<p>A short <code>SKILL.md</code> that teaches an agent to use skillshare: find, inspect and install colleagues' skills, and publish or share only when you ask. Clients with skills over MCP already get it from the server; for others, ask the agent to call <code>setup_skillshare</code>, run <code>skillshare install-self-skill</code>, or save it yourself.</p>
-<div class="actions"><a class="button" href="/skills/skillshare/SKILL.md" download="SKILL.md">Download SKILL.md</a></div>`;
+<h2 id="skill">The shareskill skill</h2>
+<p>A short <code>SKILL.md</code> that teaches an agent to use shareskill: find, inspect and install colleagues' skills, and publish or share only when you ask. Clients with skills over MCP already get it from the server; for others, ask the agent to call <code>setup_shareskill</code>, run <code>shareskill install-self-skill</code>, or save it yourself.</p>
+<div class="actions"><a class="button" href="/skills/shareskill/SKILL.md" download="SKILL.md">Download SKILL.md</a></div>`;
 }
 
 export function renderSignedOut(): SafeHtml {
 	return html`<div class="intro">
 <h1>Share Agent Skills across your company</h1>
-<p class="lead">skillshare is your company's private registry for Agent Skills.</p>
+<p class="lead">shareskill is your company's private registry for Agent Skills.</p>
 <ul>
 <li>Publish a skill folder (<code>SKILL.md</code> plus references and scripts) and share it with colleagues or the whole company.</li>
 <li>Use colleagues' skills in Claude Code, Claude, Codex, OpenCode, Pi and ChatGPT, over MCP or installed with the CLI.</li>

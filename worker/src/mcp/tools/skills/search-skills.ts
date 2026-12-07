@@ -1,4 +1,4 @@
-import { SearchScopeSchema } from "@skillshare/core/api";
+import { SearchScopeSchema } from "@shareskill/core/api";
 import { z } from "zod";
 import { searchSkills } from "../../../services/skills.ts";
 import { defineTool, jsonResult } from "../../tool.ts";

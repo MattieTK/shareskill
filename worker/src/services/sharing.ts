@@ -1,4 +1,4 @@
-import type { Cancelled, ConfirmationRequired, ShareResult, SkillSummary, UnshareResponse } from "@skillshare/core/api";
+import type { Cancelled, ConfirmationRequired, ShareResult, SkillSummary, UnshareResponse } from "@shareskill/core/api";
 import { auditStatement, type AuditAction } from "../audit.ts";
 import { companyDomains, isCompanyEmail, isEmailShaped, normalizeEmail } from "../config.ts";
 import type { AppContext } from "../context.ts";
@@ -22,10 +22,10 @@ import { loadOwnedSkill } from "./skill-access.ts";
 /** MCP elicitation hook, passed through to `requireConfirmation`. */
 export type Elicit = (message: string) => Promise<ConfirmOutcome>;
 
-/** `ConfirmationRequired` from @skillshare/core/api (REST: HTTP 202). */
+/** `ConfirmationRequired` from @shareskill/core/api (REST: HTTP 202). */
 export type ConfirmationRequiredResult = ConfirmationRequired;
 
-/** Returned when the user declined (elicitation) or cancelled (confirmation page). Nothing changed. `Cancelled` from @skillshare/core/api. */
+/** Returned when the user declined (elicitation) or cancelled (confirmation page). Nothing changed. `Cancelled` from @shareskill/core/api. */
 export type CancelledResult = Cancelled;
 
 export function isConfirmationRequiredResult(value: unknown): value is ConfirmationRequiredResult {
@@ -55,14 +55,14 @@ export function skillIdOf(skill: Pick<SkillRow, "namespace_handle" | "name">): s
 	return `@${skill.namespace_handle}/${skill.name}`;
 }
 
-/** `SkillSummary` (from @skillshare/core/api) as the owner sees it. */
+/** `SkillSummary` (from @shareskill/core/api) as the owner sees it. */
 export type OwnerSkillSummary = SkillSummary & {
 	author: { handle: string; email: string; display_name: string | null };
 	access: "owner";
 	install_count: number;
 };
 
-/** `SkillSummary` (from @skillshare/core/api) of a skill, as its owner sees it. */
+/** `SkillSummary` (from @shareskill/core/api) of a skill, as its owner sees it. */
 export async function ownerSkillSummary(ctx: AppContext, skill: SkillRow): Promise<OwnerSkillSummary> {
 	const owner = await first<UserRow>(ctx.db, "SELECT * FROM users WHERE id = ?", skill.owner_id);
 	const installs = await first<{ n: number }>(ctx.db, "SELECT COUNT(*) AS n FROM installs WHERE skill_id = ?", skill.id);
@@ -129,7 +129,7 @@ export interface ShareSkillInput {
 	elicit?: Elicit;
 }
 
-/** `ShareResult` from @skillshare/core/api, with every optional field the Worker always sets. */
+/** `ShareResult` from @shareskill/core/api, with every optional field the Worker always sets. */
 export type ShareSkillResult = ShareResult & {
 	skill: OwnerSkillSummary;
 	visibility: Visibility;
@@ -141,7 +141,7 @@ export type ShareSkillResult = ShareResult & {
 	effect: string;
 };
 
-/** `UnshareResponse` from @skillshare/core/api, with every optional field the Worker always sets. */
+/** `UnshareResponse` from @shareskill/core/api, with every optional field the Worker always sets. */
 export type UnshareSkillResult = UnshareResponse & {
 	skill: OwnerSkillSummary;
 	visibility: Visibility;

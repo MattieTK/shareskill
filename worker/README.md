@@ -1,6 +1,6 @@
-# @skillshare/worker
+# @shareskill/worker
 
-The skillshare Cloudflare Worker: the OAuth 2.1 authorization server (with
+The shareskill Cloudflare Worker: the OAuth 2.1 authorization server (with
 Cloudflare Access as the upstream identity provider), the remote MCP server at
 `/mcp` (v2 MCP SDK, both protocol eras, MCP Skills extension), the REST API for
 the CLI at `/api/v1`, and the browser pages. The
@@ -14,7 +14,7 @@ Tooling is the `cf` CLI with `cloudflare.config.ts` (`cf/config`) and Vite
 
 ```
 cloudflare.config.ts      bindings, vars, secrets, DO export (mode-aware: production vs dev/test)
-vite.config.ts            dev server: 0.0.0.0, *.ts.net allowed; SKILLSHARE_DEV_STATE_DIR / SKILLSHARE_DEV_VARS_DIR (e2e)
+vite.config.ts            dev server: 0.0.0.0, *.ts.net allowed; SHARESKILL_DEV_STATE_DIR / SHARESKILL_DEV_VARS_DIR (e2e)
 vitest.config.ts          Workers Vitest integration (@cloudflare/vitest-plugin)
 migrations/0001_initial.sql   D1 schema (§5), FTS5 + sync triggers
 migrations/0002_mcp_skill_list.sql   skill_list_prefs + skill_uses (§13.2)
@@ -41,7 +41,7 @@ src/web/layout.ts         signed-in shell: header nav (Get started / Account / A
 src/web/scripts.ts        the only page JavaScript: copy buttons + tabs, and the account page's MCP Apps host bridge
 src/web/get-started.ts    home page rendering (signed out / Get started from onboarding/clients.ts)
 src/web/onboarding/       clients.ts: per-client guides (data) + fillPlaceholders
-src/web/routes/           home.ts (/, /skills/skillshare/SKILL.md), account.ts (/account, /account/tools/call),
+src/web/routes/           home.ts (/, /skills/shareskill/SKILL.md), account.ts (/account, /account/tools/call),
                           admin.ts, confirm.ts, bundles.ts
 
 src/api/app.ts            /api/v1 (Hono): bearer → AppContext middleware, error format
@@ -55,10 +55,10 @@ src/mcp/agent.ts          SkillshareMcp: stub Durable Object kept for the bindin
 src/mcp/tool.ts           defineTool, ToolContext, jsonResult/textResult/errorResult
 src/mcp/elicit.ts         ConfirmOutcome, ElicitationUnavailableError
 src/mcp/resources/        static MCP resources registry (MCP Apps UI)
-src/mcp/tools/            one file per tool; whoami.ts, skills/setup-skillshare.ts (the skillshare skill + folders per client)
+src/mcp/tools/            one file per tool; whoami.ts, skills/setup-shareskill.ts (the shareskill skill + folders per client)
 
 src/services/             domain logic shared by tools and routes (see services/README.md); profile.ts,
-                          skillshare-skill.ts (the built-in skillshare skill, filled for an origin)
+                          shareskill-skill.ts (the built-in shareskill skill, filled for an origin)
 test/                     Worker tests (run inside workerd)
 ```
 
@@ -107,7 +107,7 @@ otherwise ride an existing Access session. Allow:
 The user row is created on first login. Handle = email local part, lowercased,
 `[^a-z0-9-]` → `-`, cut to 48 characters (`HANDLE_BASE_MAX_LENGTH`), with `-2`,
 `-3`, … on collision; it never changes. Handles are at most 64 characters
-(`HANDLE_MAX_LENGTH` in `@skillshare/core`), the single limit shared by core's
+(`HANDLE_MAX_LENGTH` in `@shareskill/core`), the single limit shared by core's
 id parsing, the API schemas and the `users.handle` CHECK.
 
 ### Clients
@@ -118,7 +118,7 @@ id parsing, the API schemas and the `users.handle` CHECK.
 
   ```http
   POST /oauth/register
-  {"client_name":"skillshare CLI","redirect_uris":["http://127.0.0.1/callback"],
+  {"client_name":"shareskill CLI","redirect_uris":["http://127.0.0.1/callback"],
    "token_endpoint_auth_method":"none","grant_types":["authorization_code","refresh_token"]}
   ```
 
@@ -133,7 +133,7 @@ id parsing, the API schemas and the `users.handle` CHECK.
 ### Browser pages
 
 `/login?return_to=/admin` uses the same upstream login (or the dev form) and
-sets `__Host-skillshare-session`: AES-256-GCM sealed (key derived from
+sets `__Host-shareskill-session`: AES-256-GCM sealed (key derived from
 `COOKIE_ENCRYPTION_KEY` with HKDF), HttpOnly, Secure, SameSite=Lax, 12 h.
 Signing in through `/authorize` sets it too. Gate a page with:
 
@@ -158,8 +158,8 @@ is signed in, and Sign out (`POST /logout`, same-origin check).
 
 | Route | What |
 |---|---|
-| `GET /` | Signed out: short intro and **Sign in** (`/login?return_to=/`). Signed in: Get started: the MCP URL, a client picker (one ARIA tab per `ClientGuide` in `src/web/onboarding/clients.ts`, choice kept in `localStorage["skillshare.client"]`, keyboard: ←/→/Home/End), the generic "any agent" prompt, the CLI, and the skillshare skill download. All guide strings go through `fillPlaceholders(text, serviceOrigin)` and are rendered as text (`` `code` `` spans only). |
-| `GET /skills/skillshare/SKILL.md` | `skillshareSkillMarkdown(origin)` as `text/markdown; charset=utf-8`, `Content-Disposition: attachment; filename="SKILL.md"`. Session required (302 to `/login` otherwise). |
+| `GET /` | Signed out: short intro and **Sign in** (`/login?return_to=/`). Signed in: Get started: the MCP URL, a client picker (one ARIA tab per `ClientGuide` in `src/web/onboarding/clients.ts`, choice kept in `localStorage["shareskill.client"]`, keyboard: ←/→/Home/End), the generic "any agent" prompt, the CLI, and the shareskill skill download. All guide strings go through `fillPlaceholders(text, serviceOrigin)` and are rendered as text (`` `code` `` spans only). |
+| `GET /skills/shareskill/SKILL.md` | `shareskillSkillMarkdown(origin)` as `text/markdown; charset=utf-8`, `Content-Disposition: attachment; filename="SKILL.md"`. Session required (302 to `/login` otherwise). |
 | `GET /account` | Profile (email, handle, display name, admin badge, sign-in mode), counts (`getProfile` + installs of / distinct MCP users across your skills), and the control panel. |
 | `POST /account/tools/call` | `{name, arguments}` → the tool's `CallToolResult` JSON. The bridge's only way to the server. |
 
@@ -174,7 +174,7 @@ this policy too (no network beyond this origin, no frames, `default-src
 
 **The account page is a minimal MCP Apps host.** The panel
 (`panel/dist/control-panel.html`, the same file served as
-`ui://skillshare/control-panel`) is embedded unchanged as
+`ui://shareskill/control-panel`) is embedded unchanged as
 `<iframe sandbox="allow-scripts" srcdoc="…">`: no `allow-same-origin`, so it
 runs in an opaque origin and can't read this page, its cookies or the CSRF
 token; no `allow-popups` or `allow-top-navigation`. `BRIDGE_SCRIPT`
@@ -195,9 +195,9 @@ accepting messages only when `event.source` is that iframe's window and
 **`POST /account/tools/call` checks, in order:** a signed-in browser user
 (`readSessionUser`: session cookie or Access edge identity; else 401), a
 same-origin POST (`isSameOriginPost`; else 403), `Content-Type:
-application/json` (else 415), and the `X-Skillshare-CSRF` header: the token
-from `<meta name="skillshare-csrf">`, `<exp>.<HMAC>` keyed from
-`COOKIE_ENCRYPTION_KEY` (`skillshare/account-csrf/v1`) over the user id, the
+application/json` (else 415), and the `X-Shareskill-CSRF` header: the token
+from `<meta name="shareskill-csrf">`, `<exp>.<HMAC>` keyed from
+`COOKIE_ENCRYPTION_KEY` (`shareskill/account-csrf/v1`) over the user id, the
 session cookie value (or `edge`) and a 12 h expiry, so it dies with the
 session and can't be replayed by another user (else 403). Then an allowlist:
 `panel_snapshot`, `share_skill`, `unshare_skill`, `set_skill_listed`,
@@ -267,8 +267,8 @@ is asked again; another user's or a tampered state is rejected (`-32602`). So a
 client can't answer a question the server didn't ask for this action. The state
 is signed, not encrypted, and holds only the user id and hashes.
 
-- **Key:** HKDF-SHA256 from `COOKIE_ENCRYPTION_KEY` (salt `skillshare`, info
-  `skillshare/mcp-request-state/v1`). No new secret; rotating
+- **Key:** HKDF-SHA256 from `COOKIE_ENCRYPTION_KEY` (salt `shareskill`, info
+  `shareskill/mcp-request-state/v1`). No new secret; rotating
   `COOKIE_ENCRYPTION_KEY` also invalidates pending in-band confirmations.
 - Tools must confirm before any side effect that must not repeat (they already
   do: transfer creates its `awaiting_sender` row idempotently before asking).
@@ -292,8 +292,8 @@ runs as the signed-in user.
   (other host, dot segments, encoded slashes) is "not served".
 - **Entries:** latest version only. `frontmatter` = the stored frontmatter
   verbatim; `resources` = the manifest (`sha256:<hex>`, size); `_meta`:
-  `io.skillshare/id`, `io.skillshare/version`, `io.skillshare/author_handle`
-  (current owner), `io.skillshare/access`, `io.skillshare/updated_at`.
+  `io.shareskill/id`, `io.shareskill/version`, `io.shareskill/author_handle`
+  (current owner), `io.shareskill/access`, `io.shareskill/updated_at`.
 - **`skills/list`** = the viewer's MCP skill list (`src/services/skill-list.ts`):
   own live skills + `people` skills granting the viewer's email by default;
   `skill_list_prefs.state` `added`/`hidden` changes that; always intersected
@@ -308,7 +308,7 @@ runs as the signed-in user.
   not enabled, and skill files are not in `resources/list`.
 - **Content:** from the version's R2 bundle (bundle sha256 must match the
   version, every file must match the manifest, or nothing is served), unpacked
-  with `@skillshare/core`. The unpacked bundle is cached with the Cache API
+  with `@shareskill/core`. The unpacked bundle is cached with the Cache API
   under its content hash (one entry per version, 7 days); the key is only
   computed after authorization and a cached file is re-hashed before serving.
   Text files go out as `text` (BOM kept, so bytes and digest round-trip),
@@ -330,23 +330,23 @@ runs as the signed-in user.
   report `mcp_users` and `mcp_users_by_version`.
 - **Audit:** `skill.list_pref_changed` (detail `{listed}`) is recorded but
   excluded from the admin panel's recent activity.
-- **Built-in skillshare skill (docs/SPEC.md §15):**
-  `skill://<host>/_builtin/skillshare/SKILL.md` leads the first page of every
+- **Built-in shareskill skill (docs/SPEC.md §15):**
+  `skill://<host>/_builtin/shareskill/SKILL.md` leads the first page of every
   signed-in user's `skills/list` (also for users with no skills). Its content
-  is `skills/skillshare/SKILL.md` (repo root, inlined at build time with
+  is `skills/shareskill/SKILL.md` (repo root, inlined at build time with
   `?raw`) with `{{ORIGIN}}`/`{{MCP_URL}}`/`{{HOST}}` filled from the service
-  origin (`src/services/skillshare-skill.ts`, `skillshareSkillMarkdown(origin)`;
-  the filler is `fillPlaceholders` in `@skillshare/core`). One resource, its
+  origin (`src/services/shareskill-skill.ts`, `shareskillSkillMarkdown(origin)`;
+  the filler is `fillPlaceholders` in `@shareskill/core`). One resource, its
   `sha256` digest and size computed from the filled bytes (memoized per origin);
   `frontmatter` parsed from the filled file; `_meta` is just
-  `{"io.skillshare/builtin": true}`. It is read-only, `skill_list_prefs` don't
+  `{"io.shareskill/builtin": true}`. It is read-only, `skill_list_prefs` don't
   apply (`set_skill_listed` rejects `_builtin/...` as an invalid id), and its
   reads are not recorded in `skill_uses`. `_builtin` can't be a handle (handles
   are `[a-z0-9-]`), the regular resolver refuses that namespace outright, and
   nothing else under it resolves (`_builtin/<other>/…`, other files, other
   case): those give the same not-found error as any unknown skill. The same
-  filled file is returned by the `setup_skillshare` tool and served at
-  `GET /skills/skillshare/SKILL.md`.
+  filled file is returned by the `setup_shareskill` tool and served at
+  `GET /skills/shareskill/SKILL.md`.
 - Clients must treat served content as untrusted (the server instructions say
   so); publish-time validation and secret scanning remain the gate.
 - Known limitation: the stored frontmatter comes from core's YAML subset
@@ -362,6 +362,11 @@ kept as a stub that answers 410, and `cloudflare.config.ts` is unchanged, so
 `cf deploy` keeps working. Removing it needs a Durable Object migration
 (`deleted_classes: ["SkillshareMcp"]`) together with dropping the binding and
 export; do that in a separate release.
+
+The class name is a legacy of the product's old name (skillshare, renamed to
+shareskill). It is deliberately not renamed: renaming a deployed Durable Object
+class needs a `renamed_classes` migration, so it is left for the same release
+that deletes it.
 
 ## Extension points
 
@@ -410,7 +415,7 @@ return jsonResult(await deleteSkill(ctx, { id, confirmation_id })); // URL flow
 
 ### Add a REST route
 
-Request and response shapes are the zod schemas in `@skillshare/core/api`
+Request and response shapes are the zod schemas in `@shareskill/core/api`
 (the CLI parses every response with them and fails on a mismatch). Services
 return types aliased to those (`ShareSkillResult = ShareResult & {...}` etc.),
 so the compiler catches drift, and `test/contract.test.ts` drives every
@@ -435,7 +440,7 @@ import type { ApiEnv } from "../app.ts";
 export const sharing = new Hono<ApiEnv>();
 
 sharing.post("/skills/:ns/:name/share", async (c) => {
-	const body = await parseJson(c, ShareRequest); // zod schema from @skillshare/core/api
+	const body = await parseJson(c, ShareRequest); // zod schema from @shareskill/core/api
 	return c.json(await shareSkill(c.var.ctx, { ns: c.req.param("ns"), name: c.req.param("name"), ...body }));
 });
 ```
@@ -478,11 +483,11 @@ any client by typing an email in `COMPANY_DOMAINS`.
 
 `.dev.vars` only supplies **secrets** (values for bindings declared with
 `bindings.secret()`); it cannot override the text vars in
-`cloudflare.config.ts`. To override those locally, set `SKILLSHARE_DEV_<VAR>`
+`cloudflare.config.ts`. To override those locally, set `SHARESKILL_DEV_<VAR>`
 in the environment of `cf dev` (read only in development mode, never at deploy):
 
 ```sh
-SKILLSHARE_DEV_COMPANY_DOMAINS=acme.com SKILLSHARE_DEV_ADMIN_EMAILS=me@acme.com pnpm dev
+SHARESKILL_DEV_COMPANY_DOMAINS=acme.com SHARESKILL_DEV_ADMIN_EMAILS=me@acme.com pnpm dev
 ```
 
 Overridable: `COMPANY_DOMAINS`, `ADMIN_EMAILS`, `INVITE_FROM`, `PUBLIC_URL`,
@@ -507,12 +512,12 @@ Point an MCP client at `http://localhost:5173/mcp` (or the ts.net URL). Local
 D1/KV/R2/DO state lives in `.cloudflare/state`; inspect it at
 `/cdn-cgi/local/explorer`.
 
-To try the real Access flow locally, run with `SKILLSHARE_DEV_AUTH_MODE=access`,
+To try the real Access flow locally, run with `SHARESKILL_DEV_AUTH_MODE=access`,
 put the `ACCESS_*` values in `.dev.vars`, and add
 `http://localhost:5173/callback` as a redirect URL in the Access app.
 
 `pnpm e2e` at the repo root runs the Worker this way against a throwaway state
-directory (`SKILLSHARE_DEV_STATE_DIR`) and `.dev.vars` (`SKILLSHARE_DEV_VARS_DIR`);
+directory (`SHARESKILL_DEV_STATE_DIR`) and `.dev.vars` (`SHARESKILL_DEV_VARS_DIR`);
 see [`scripts/e2e/README.md`](../scripts/e2e/README.md).
 
 ### Resources in config: local vs deploy
@@ -597,6 +602,14 @@ extension with `SkillsClient`;
    "Durable Object") and uploads the secrets.
    Later secret changes: `cf workers secrets update` (or redeploy with
    `--secrets-file`).
+   The Worker is named `shareskill` (and so are the auto-provisioned D1, R2
+   and KV, which take the Worker's name). `SHARESKILL_WORKER_NAME` overrides
+   the name for production builds and deploys only (see `workerName` in
+   `cloudflare.config.ts`). **A deployment created before the rename, as
+   Worker `skillshare`, must set `SHARESKILL_WORKER_NAME=skillshare` on every
+   deploy**; otherwise `cf deploy` creates a new `shareskill` Worker with new,
+   empty D1/R2/KV. The Durable Object class keeps its legacy name
+   `SkillshareMcp` (see "Durable Object").
 6. **Migrate D1.** Find the database ID with `cf d1 list`, then
    `pnpm db:migrate:remote <DATABASE_ID>` (that is
    `cf d1 migrations apply <DATABASE_ID>`, which targets the remote database by

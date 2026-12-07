@@ -10,7 +10,7 @@ import {
   TransferResponseSchema,
   UnshareResponseSchema,
   VisibilitySchema,
-} from "@skillshare/core/api";
+} from "@shareskill/core/api";
 import { skillPath } from "../api.ts";
 import { withConfirmation } from "../confirm.ts";
 import { usageError } from "../errors.ts";
@@ -61,7 +61,7 @@ export async function transfer(c: Cmd): Promise<void> {
     client.request("POST", `/skills/${skillPath(id)}/transfer`, { body: { to_email: to, ...(confirmation_id ? { confirmation_id } : {}) }, schema: TransferResponseSchema }),
   );
   c.out.line(res.message ?? `Transfer of ${res.transfer.skill_id} to ${res.transfer.to_email}: ${res.transfer.status}.`);
-  if (res.transfer.status === "awaiting_recipient") c.out.line(`${res.transfer.to_email} has to accept it: \`skillshare accept ${res.transfer.id}\`.`);
+  if (res.transfer.status === "awaiting_recipient") c.out.line(`${res.transfer.to_email} has to accept it: \`shareskill accept ${res.transfer.id}\`.`);
   c.out.data(res);
 }
 
@@ -76,14 +76,14 @@ export async function transfers(c: Cmd): Promise<void> {
   c.out.line(table([["ID", "WHO", "SKILL", "STATUS", "EXPIRES"], ...res.transfers.map(transferRow)]));
   if (res.transfers.some((t) => t.direction === "incoming" && t.status === "awaiting_recipient")) {
     c.out.line();
-    c.out.line("Respond with `skillshare accept <id>` or `skillshare decline <id>`.");
+    c.out.line("Respond with `shareskill accept <id>` or `shareskill decline <id>`.");
   }
 }
 
 export function respond(accept: boolean) {
   return async (c: Cmd): Promise<void> => {
     const transferId = c.positionals[0];
-    if (!transferId) throw usageError(`Usage: skillshare ${accept ? "accept" : "decline"} <transfer-id>`, "`skillshare transfers` lists them.");
+    if (!transferId) throw usageError(`Usage: shareskill ${accept ? "accept" : "decline"} <transfer-id>`, "`shareskill transfers` lists them.");
     const res = await (await api(c)).request("POST", `/transfers/${encodeURIComponent(transferId)}`, { body: { accept }, schema: RespondTransferResponseSchema });
     c.out.line(accept ? `Accepted: you now own ${res.transfer.skill_id}.` : `Declined the transfer of ${res.transfer.skill_id}.`);
     c.out.data(res);
@@ -93,7 +93,7 @@ export function respond(accept: boolean) {
 export async function deleteSkill(c: Cmd): Promise<void> {
   const id = skillIdArg(c);
   const client = await api(c);
-  c.out.progress(`Deleting ${id.id} from skillshare. Copies already installed on people's machines are NOT removed.`);
+  c.out.progress(`Deleting ${id.id} from shareskill. Copies already installed on people's machines are NOT removed.`);
   const res = await withConfirmation(client, c.out, confirmationOptions(c), (confirmation_id) =>
     client.request("DELETE", `/skills/${skillPath(id)}`, { body: confirmation_id ? { confirmation_id } : {}, schema: DeleteSkillResponseSchema }),
   );
@@ -122,6 +122,6 @@ export async function stats(c: Cmd): Promise<void> {
   const all: SkillStats[] = [...skills];
   all.sort((a, b) => b.total_installs - a.total_installs || a.id.localeCompare(b.id));
   c.out.data({ skills: all });
-  if (all.length === 0) return c.out.line("You don't own any skills yet. Publish one with `skillshare publish <dir>`.");
+  if (all.length === 0) return c.out.line("You don't own any skills yet. Publish one with `shareskill publish <dir>`.");
   for (const s of all) printStats(c, s);
 }

@@ -2,7 +2,7 @@ import { readFile, stat, writeFile } from "node:fs/promises";
 import { describe, expect, it } from "vitest";
 import { loadConfig, saveConfig } from "../src/config.ts";
 import { acquireLock, readLockfile, withLockfile, writeLockfile } from "../src/lockfile.ts";
-import { configPath, lockfilePath, lockMutexPath, skillshareHome } from "../src/paths.ts";
+import { configPath, lockfilePath, lockMutexPath, shareskillHome } from "../src/paths.ts";
 import { makeCtx } from "./helpers.ts";
 
 describe("lockfile", () => {
@@ -17,7 +17,7 @@ describe("lockfile", () => {
     expect(Object.keys(back.skills)).toEqual(["@jane/a", "@jane/b"]);
     expect(back.skills["@jane/b"]).toMatchObject({ version: 2, autoUpdate: true, installs: [{ client: "codex", scope: "user", path: "/x/b" }] });
     expect((await stat(lockfilePath(ctx))).mode & 0o777).toBe(0o600);
-    expect((await stat(skillshareHome(ctx))).mode & 0o777).toBe(0o700);
+    expect((await stat(shareskillHome(ctx))).mode & 0o777).toBe(0o700);
   });
 
   it("matches the §10 shape on disk", async () => {

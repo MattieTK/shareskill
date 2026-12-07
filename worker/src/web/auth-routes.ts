@@ -113,9 +113,9 @@ function consentPage(
 	const clientLabel = consent.clientDomain ? html`<strong>${consent.clientName}</strong> (${consent.clientDomain})` : html`<strong>${consent.clientName}</strong>`;
 	return page(
 		"Connect a client",
-		html`<h1>Connect ${clientLabel} to skillshare?</h1>
+		html`<h1>Connect ${clientLabel} to shareskill?</h1>
 <div class="card">
-<p>This client will be able to act as you on skillshare: search, install, publish and share skills.</p>
+<p>This client will be able to act as you on shareskill: search, install, publish and share skills.</p>
 <dl>
 <dt>Client</dt><dd>${consent.clientName}${consent.clientDomain ? "" : html` <span class="muted">(name not verified)</span>`}</dd>
 <dt>Sends you back to</dt><dd><code>${consent.redirectHost}</code></dd>
@@ -295,7 +295,7 @@ async function finishBrowserLogin(c: WebContext, pending: { nonce: string; verif
 function devLoginPage(c: WebContext, returnTo: string, error?: string): SafeHtml {
 	return page(
 		"Sign in",
-		html`<h1>Sign in to skillshare</h1>
+		html`<h1>Sign in to shareskill</h1>
 <div class="warn"><strong>Dev sign-in.</strong> AUTH_MODE=dev: no password, just type an email in ${domainsHint(c.env)}.</div>
 <form method="post" action="/login">
 <input type="hidden" name="return_to" value="${returnTo}">

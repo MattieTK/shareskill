@@ -1,14 +1,14 @@
 /**
- * Local agent clients skillshare can install into: where each one keeps and
+ * Local agent clients shareskill can install into: where each one keeps and
  * reads skills. Paths only, no Node APIs, so both the CLI (real paths under a
  * real home) and the Worker (display paths like `~/.claude/skills` in
- * `setup_skillshare`) use the same table.
+ * `setup_shareskill`) use the same table.
  *
  * Every path below was checked against the client's official docs or source
  * on 2026-12-07 (see the `source` comments and cli/README.md). ChatGPT is not
  * here: it has no local filesystem, the MCP `use_skill_in_chat` tool covers it.
  *
- * `userDir` / `projectDir` are where skillshare installs ("native" dir).
+ * `userDir` / `projectDir` are where shareskill installs ("native" dir).
  * `userReads` / `projectReads` list the other directories the client loads
  * skills from, including other clients' directories; the CLI's installer uses
  * them to avoid installing the same skill twice for one client.
@@ -48,7 +48,7 @@ export interface ClientPaths {
   /** Skill directory names the client reserves. */
   reservedNames: string[];
   hook(p: ClientPathContext): HookSupport;
-  /** Documentation sources (shown by `skillshare clients --json`). */
+  /** Documentation sources (shown by `shareskill clients --json`). */
   sources: string[];
 }
 
@@ -145,7 +145,7 @@ const opencode: ClientPaths = {
   reservedNames: [],
   hook: (p) => ({
     kind: "opencode-plugin",
-    file: p.join(opencodeDir(p), "plugins", "skillshare-sync.js"),
+    file: p.join(opencodeDir(p), "plugins", "shareskill-sync.js"),
     note: "Written for the OpenCode V1 plugin API (current npm release). OpenCode V2 plugins use a different API and may not load it.",
   }),
   sources: ["https://opencode.ai/docs/skills/", "https://opencode.ai/v1/docs/skills/", "https://opencode.ai/v1/docs/plugins/", "https://opencode.ai/v1/docs/cli/"],
@@ -170,7 +170,7 @@ const pi: ClientPaths = {
   userReads: (p) => [p.join(p.home, ".agents", "skills")],
   projectReads: () => [".agents/skills"],
   reservedNames: [],
-  hook: (p) => ({ kind: "pi-extension", file: p.join(piDir(p), "extensions", "skillshare-sync.ts") }),
+  hook: (p) => ({ kind: "pi-extension", file: p.join(piDir(p), "extensions", "shareskill-sync.ts") }),
   sources: [
     "https://github.com/earendil-works/pi/blob/main/packages/coding-agent/docs/skills.md",
     "https://github.com/earendil-works/pi/blob/main/packages/coding-agent/docs/extensions.md",

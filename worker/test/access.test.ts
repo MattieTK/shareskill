@@ -142,7 +142,7 @@ describe("Access OIDC upstream", () => {
 		const callback = await fetchAccess(`http://localhost/callback?code=c&state=${encodeURIComponent(upstream.searchParams.get("state")!)}`, { headers: { Cookie: jar.header() } });
 		expect(callback.status).toBe(302);
 		expect(callback.headers.get("Location")).toBe("/admin");
-		expect(callback.headers.getSetCookie().some((cookie) => cookie.startsWith("__Host-skillshare-session="))).toBe(true);
+		expect(callback.headers.getSetCookie().some((cookie) => cookie.startsWith("__Host-shareskill-session="))).toBe(true);
 	});
 });
 

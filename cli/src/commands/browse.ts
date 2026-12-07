@@ -1,4 +1,4 @@
-import { GetSkillResponseSchema, SearchSkillsResponseSchema, type SearchScope } from "@skillshare/core/api";
+import { GetSkillResponseSchema, SearchSkillsResponseSchema, type SearchScope } from "@shareskill/core/api";
 import { skillPath } from "../api.ts";
 import { usageError } from "../errors.ts";
 import { describeFlags } from "../install.ts";
@@ -29,7 +29,7 @@ export async function search(c: Cmd): Promise<void> {
     ]),
   );
   c.out.line();
-  c.out.line("Details: skillshare info <id>   Install: skillshare install <id>");
+  c.out.line("Details: shareskill info <id>   Install: shareskill install <id>");
 }
 
 export async function info(c: Cmd): Promise<void> {

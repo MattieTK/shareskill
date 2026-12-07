@@ -10,7 +10,7 @@ importers:
 
   cli:
     devDependencies:
-      '@skillshare/core':
+      '@shareskill/core':
         specifier: workspace:*
         version: link:../packages/core
       '@types/node':
@@ -110,7 +110,7 @@ importers:
       '@modelcontextprotocol/server':
         specifier: 2.4.0
         version: 2.4.0
-      '@skillshare/core':
+      '@shareskill/core':
         specifier: workspace:*
         version: link:../packages/core
       hono:

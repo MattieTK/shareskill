@@ -1,5 +1,5 @@
-import { type BundleFile, BundleError, isValidSkillName, parseSkillId, parseSkillMd, sha256Hex, STORED_BUNDLE_READ_LIMITS, unpackBundle } from "@skillshare/core";
-import { type ClientSchema, DownloadResponseSchema, RecordInstallResponseSchema, type DownloadResponse } from "@skillshare/core/api";
+import { type BundleFile, BundleError, isValidSkillName, parseSkillId, parseSkillMd, sha256Hex, STORED_BUNDLE_READ_LIMITS, unpackBundle } from "@shareskill/core";
+import { type ClientSchema, DownloadResponseSchema, RecordInstallResponseSchema, type DownloadResponse } from "@shareskill/core/api";
 import { chmod, mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import { basename, dirname, join, resolve, sep } from "node:path";
 import type { z } from "zod";
@@ -11,8 +11,8 @@ import type { InstallRecord, Lockfile } from "./lockfile.ts";
 import type { Output } from "./output.ts";
 import { stagingRoot } from "./paths.ts";
 
-/** Written into every directory skillshare installs; nothing without it is ever modified or removed. */
-export const MARKER_FILE = ".skillshare.json";
+/** Written into every directory shareskill installs; nothing without it is ever modified or removed. */
+export const MARKER_FILE = ".shareskill.json";
 
 export interface Marker {
   id: string;
@@ -40,7 +40,7 @@ export type TargetState =
   | { state: "other-skill"; marker: Marker }
   | { state: "unmanaged" };
 
-/** What occupies `path`: nothing, this skill, another skillshare skill, or something we don't own. */
+/** What occupies `path`: nothing, this skill, another shareskill skill, or something we don't own. */
 export async function inspectTarget(path: string, id: string): Promise<TargetState> {
   if (!(await pathExists(path))) return { state: "absent" };
   const marker = await readMarker(path);
@@ -49,11 +49,11 @@ export async function inspectTarget(path: string, id: string): Promise<TargetSta
 }
 
 export function conflictError(path: string, state: TargetState, id: string): CliError {
-  const what = state.state === "other-skill" ? `another skill (${state.marker.id})` : "a directory skillshare did not install (your own skill?)";
+  const what = state.state === "other-skill" ? `another skill (${state.marker.id})` : "a directory shareskill did not install (your own skill?)";
   const name = parseSkillId(id)?.name ?? "skill";
   return new CliError("install_conflict", `${path} already exists and belongs to ${what}. Not touching it.`, {
     exitCode: EXIT.CONFLICT,
-    hint: `Install under a different directory name, e.g. \`skillshare install ${id} --as ${name}-2\` (the copy's frontmatter name is rewritten to match).`,
+    hint: `Install under a different directory name, e.g. \`shareskill install ${id} --as ${name}-2\` (the copy's frontmatter name is rewritten to match).`,
   });
 }
 
@@ -104,7 +104,7 @@ export async function fetchBundle(api: Api, id: string, opts: { version?: number
   const actual = await sha256Hex(bytes);
   if (actual !== download.sha256) {
     throw new CliError("hash_mismatch", `Downloaded bundle for ${id} v${download.version} failed verification (sha256 ${actual.slice(0, 12)}… ≠ expected ${download.sha256.slice(0, 12)}…). Nothing was installed.`, {
-      hint: "Retry; if it keeps failing, tell the skill's owner or your skillshare admin.",
+      hint: "Retry; if it keeps failing, tell the skill's owner or your shareskill admin.",
     });
   }
   let files: BundleFile[];
@@ -134,10 +134,10 @@ export async function fetchBundle(api: Api, id: string, opts: { version?: number
 }
 
 export function invalidId(id: string): CliError {
-  return new CliError("bad_skill_id", `"${id}" is not a skill id.`, { exitCode: EXIT.USAGE, hint: "Skill ids look like @handle/skill-name (see `skillshare search`)." });
+  return new CliError("bad_skill_id", `"${id}" is not a skill id.`, { exitCode: EXIT.USAGE, hint: "Skill ids look like @handle/skill-name (see `shareskill search`)." });
 }
 
-/** Writes bundle files + marker into a fresh dir under ~/.skillshare/staging. */
+/** Writes bundle files + marker into a fresh dir under ~/.shareskill/staging. */
 export async function stageSkill(ctx: Ctx, files: readonly { path: string; data: Uint8Array; executable: boolean }[], localName: string, marker: Marker, skillName: string): Promise<string> {
   await ensurePrivateDir(stagingRoot(ctx));
   const dir = join(stagingRoot(ctx), `${localName}-${tempSuffix()}`);
@@ -172,7 +172,7 @@ export async function placeStaged(staged: string, target: string, id: string): P
   await ensureDir(parent);
   const state = await inspectTarget(target, id);
   if (state.state === "other-skill" || state.state === "unmanaged") throw conflictError(target, state, id);
-  const tmp = join(parent, `.${basename(target)}.skillshare-new-${tempSuffix()}`);
+  const tmp = join(parent, `.${basename(target)}.shareskill-new-${tempSuffix()}`);
   await copyTree(staged, tmp);
   if (state.state === "absent") {
     try {
@@ -183,7 +183,7 @@ export async function placeStaged(staged: string, target: string, id: string): P
     }
     return;
   }
-  const old = join(parent, `.${basename(target)}.skillshare-old-${tempSuffix()}`);
+  const old = join(parent, `.${basename(target)}.shareskill-old-${tempSuffix()}`);
   await rename(target, old);
   try {
     await rename(tmp, target);
@@ -334,7 +334,7 @@ export async function removeInstalled(path: string, id: string): Promise<"remove
   const state = await inspectTarget(path, id);
   if (state.state === "absent") return "missing";
   if (state.state !== "ours") return "not-ours";
-  const trash = join(dirname(path), `.${basename(path)}.skillshare-del-${tempSuffix()}`);
+  const trash = join(dirname(path), `.${basename(path)}.shareskill-del-${tempSuffix()}`);
   await rename(path, trash);
   await removeTree(trash);
   return "removed";

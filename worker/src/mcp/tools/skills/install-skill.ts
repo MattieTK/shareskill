@@ -1,4 +1,4 @@
-import { ClientSchema, DownloadRequestSchema } from "@skillshare/core/api";
+import { ClientSchema, DownloadRequestSchema } from "@shareskill/core/api";
 import { z } from "zod";
 import { recordInstall } from "../../../services/installs.ts";
 import { createDownload } from "../../../services/skills.ts";
@@ -26,7 +26,7 @@ export function installSteps(input: { url: string; sha256: string; name: string 
 export const installSkillTool = defineTool({
 	name: "install_skill",
 	description:
-		"Get a signed 5-minute download URL, sha256, manifest and flags for a skill, plus shell steps to install it. Records the install. Prefer the skillshare CLI when available.",
+		"Get a signed 5-minute download URL, sha256, manifest and flags for a skill, plus shell steps to install it. Records the install. Prefer the shareskill CLI when available.",
 	inputSchema: {
 		id: z.string().describe("@handle/skill-name"),
 		version: DownloadRequestSchema.shape.version.describe("Default: latest"),
@@ -43,7 +43,7 @@ export const installSkillTool = defineTool({
 		return jsonResult({
 			...download,
 			client,
-			recommended: `If the skillshare CLI is installed, run: skillshare install ${download.id} --client ${client}. It knows each client's skills directory, verifies the download and keeps the skill updated.`,
+			recommended: `If the shareskill CLI is installed, run: shareskill install ${download.id} --client ${client}. It knows each client's skills directory, verifies the download and keeps the skill updated.`,
 			steps: installSteps({ url: download.url, sha256: download.sha256, name }),
 			...(warnings.length ? { warnings } : {}),
 		});

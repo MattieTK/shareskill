@@ -76,7 +76,7 @@ export function page(title: string, body: SafeHtml): SafeHtml {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="same-origin">
-<title>${title === "skillshare" ? title : `${title} · skillshare`}</title>
+<title>${title === "shareskill" ? title : `${title} · shareskill`}</title>
 <style>${raw(BASE_STYLES)}</style>
 </head>
 <body><main>${body}</main></body>

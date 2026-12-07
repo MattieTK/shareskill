@@ -1,7 +1,7 @@
-import { fillPlaceholders, sha256Hex } from "@skillshare/core";
+import { fillPlaceholders, sha256Hex } from "@shareskill/core";
 import { resolve } from "node:path";
-// The single source of the skillshare skill (docs/SPEC.md §15), bundled as text at build time.
-import selfSkillSource from "../../../skills/skillshare/SKILL.md";
+// The single source of the shareskill skill (docs/SPEC.md §15), bundled as text at build time.
+import selfSkillSource from "../../../skills/shareskill/SKILL.md";
 import { chooseClients, parseClientList, planTargets, projectRoot, type PlannedTarget, type ResolvedClient, type Scope } from "../clients/index.ts";
 import { loadConfig } from "../config.ts";
 import { confirmPrompt, type Ctx } from "../context.ts";
@@ -90,7 +90,7 @@ export async function install(c: Cmd): Promise<void> {
   });
   const { outcome } = result;
   c.out.line(`Installed ${outcome.id} v${outcome.version} into ${outcome.installed.length === 1 ? "1 location" : `${new Set(outcome.installed.map((i) => i.path)).size} location(s)`}.`);
-  c.out.line(result.autoUpdate ? "Auto-update is on for this skill." : `Updates: \`skillshare update --check\` (or \`skillshare auto-update ${outcome.id} on\`).`);
+  c.out.line(result.autoUpdate ? "Auto-update is on for this skill." : `Updates: \`shareskill update --check\` (or \`shareskill auto-update ${outcome.id} on\`).`);
   c.out.line("Start a new agent session (or reload skills) to pick it up.");
   c.out.data({ ...outcome, auto_update: result.autoUpdate });
 }
@@ -102,12 +102,12 @@ export async function uninstall(c: Cmd): Promise<void> {
   const result = await withLockfile(c.ctx, async (lock, save) => {
     const entry = lock.skills[id.id];
     if (!entry) {
-      throw new CliError("not_installed", `${id.id} is not installed (according to the skillshare lockfile).`, { hint: "`skillshare list` shows installed skills." });
+      throw new CliError("not_installed", `${id.id} is not installed (according to the shareskill lockfile).`, { hint: "`shareskill list` shows installed skills." });
     }
     const matches = (r: { client: string; scope: string }) => (!only || only.includes(r.client as never)) && (!projectOnly || r.scope === "project");
     const removing = entry.installs.filter(matches);
     const remaining = entry.installs.filter((r) => !matches(r));
-    if (removing.length === 0) throw new CliError("not_installed", `${id.id} is not installed for the selected client(s).`, { hint: "`skillshare list` shows where it is installed." });
+    if (removing.length === 0) throw new CliError("not_installed", `${id.id} is not installed for the selected client(s).`, { hint: "`shareskill list` shows where it is installed." });
     const results: { client: string; path: string; status: string }[] = [];
     for (const r of removing) {
       const sharedBy = remaining.find((x) => resolve(x.path) === resolve(r.path));
@@ -120,8 +120,8 @@ export async function uninstall(c: Cmd): Promise<void> {
         continue;
       }
       const status = await removeInstalled(r.path, id.id);
-      if (status === "not-ours") c.out.warn(`${r.path} no longer carries this skill's ${".skillshare.json"} marker; left it alone.`);
-      results.push({ client: r.client, path: r.path, status: status === "not-ours" ? "left alone (not installed by skillshare)" : status === "missing" ? "already gone" : "removed" });
+      if (status === "not-ours") c.out.warn(`${r.path} no longer carries this skill's ${".shareskill.json"} marker; left it alone.`);
+      results.push({ client: r.client, path: r.path, status: status === "not-ours" ? "left alone (not installed by shareskill)" : status === "missing" ? "already gone" : "removed" });
     }
     if (remaining.length > 0) entry.installs = remaining;
     else delete lock.skills[id.id];
@@ -147,7 +147,7 @@ export async function listInstalled(c: Cmd): Promise<void> {
   }
   c.out.data({ skills: rows });
   if (rows.length === 0) {
-    c.out.line("No skills installed with skillshare yet. Try `skillshare search`.");
+    c.out.line("No skills installed with shareskill yet. Try `shareskill search`.");
     return;
   }
   for (const r of rows) {
@@ -156,10 +156,10 @@ export async function listInstalled(c: Cmd): Promise<void> {
   }
 }
 
-export const SELF_SKILL_ID = "builtin:skillshare";
+export const SELF_SKILL_ID = "builtin:shareskill";
 
 /**
- * The bundled skillshare skill with its `{{ORIGIN}}`/`{{MCP_URL}}`/`{{HOST}}`
+ * The bundled shareskill skill with its `{{ORIGIN}}`/`{{MCP_URL}}`/`{{HOST}}`
  * placeholders filled for `server` (same filler as the Worker).
  */
 export function selfSkillMarkdown(server: string): string {
@@ -167,36 +167,36 @@ export function selfSkillMarkdown(server: string): string {
 }
 
 /**
- * Installs the bundled `skillshare` skill (teaches agents to use skillshare
+ * Installs the bundled `shareskill` skill (teaches agents to use shareskill
  * over MCP and through this CLI). The skill names the server, so one must be
- * known: from `--server`, `SKILLSHARE_SERVER`, or the one you logged in to.
+ * known: from `--server`, `SHARESKILL_SERVER`, or the one you logged in to.
  */
 export async function installSelfSkill(c: Cmd): Promise<void> {
-  const localName = str(c.values, "as") ?? "skillshare";
+  const localName = str(c.values, "as") ?? "shareskill";
   checkLocalName(localName);
   const cfg = await config(c); // validates config early
   if (!cfg.server) {
-    throw new CliError("no_server", "The skillshare skill names your skillshare server, and none is configured.", {
+    throw new CliError("no_server", "The shareskill skill names your shareskill server, and none is configured.", {
       exitCode: EXIT.AUTH,
-      hint: "Run `skillshare login --server https://<your skillshare server>` first, or pass `--server <url>`.",
+      hint: "Run `shareskill login --server https://<your shareskill server>` first, or pass `--server <url>`.",
     });
   }
   const { targets, scope } = await resolveTargets(c, localName, []);
   const data = new TextEncoder().encode(selfSkillMarkdown(cfg.server));
   const marker: Marker = { id: SELF_SKILL_ID, version: 0, sha256: await sha256Hex(data), installed_at: new Date(c.ctx.now()).toISOString() };
-  if (localName !== "skillshare") marker.local_name = localName;
+  if (localName !== "shareskill") marker.local_name = localName;
   const paths = [...new Set(targets.map((t) => t.path))];
   for (const p of paths) {
     const state = await inspectTarget(p, SELF_SKILL_ID);
-    if (state.state === "other-skill" || state.state === "unmanaged") throw conflictError(p, state, "@skillshare/skillshare");
+    if (state.state === "other-skill" || state.state === "unmanaged") throw conflictError(p, state, "@shareskill/shareskill");
   }
-  const staged = await stageSkill(c.ctx, [{ path: "SKILL.md", data, executable: false }], localName, { ...marker, version: 0 }, "skillshare");
+  const staged = await stageSkill(c.ctx, [{ path: "SKILL.md", data, executable: false }], localName, { ...marker, version: 0 }, "shareskill");
   try {
     for (const p of paths) await placeStaged(staged, p, SELF_SKILL_ID);
   } finally {
     await removeTree(staged);
   }
-  c.out.line(`Installed the skillshare skill (CLI ${VERSION}, server ${cfg.server}) for:`);
+  c.out.line(`Installed the shareskill skill (CLI ${VERSION}, server ${cfg.server}) for:`);
   describePlanLines(c, targets);
   c.out.line("Start a new agent session (or reload skills) to pick it up.");
   c.out.data({ server: cfg.server, installed: targets.map((t) => ({ client: t.client.id, scope, path: t.path, shared_with: t.sharedWith })) });

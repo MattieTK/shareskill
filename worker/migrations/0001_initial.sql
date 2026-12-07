@@ -1,4 +1,4 @@
--- skillshare v1 schema (docs/SPEC.md §5).
+-- shareskill v1 schema (docs/SPEC.md §5).
 -- Conventions: all timestamps are ISO 8601 text (UTC, from Date#toISOString),
 -- all ids are random text (UUIDv7), all emails are stored normalized
 -- (lowercased and trimmed). D1 always enforces foreign keys.

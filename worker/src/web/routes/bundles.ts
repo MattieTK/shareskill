@@ -53,7 +53,7 @@ bundlesPages.get("/b/dl/:token", async (c) => {
 			"Content-Disposition": `attachment; filename="${skill.name}-${version.version}.tar.gz"`,
 			"Cache-Control": "private, no-store",
 			"X-Content-Type-Options": "nosniff",
-			"X-Skillshare-Sha256": version.sha256,
+			"X-Shareskill-Sha256": version.sha256,
 		},
 	});
 });

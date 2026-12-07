@@ -4,11 +4,11 @@ import { buildPanelSnapshot, snapshotSummary } from "./snapshot.ts";
 
 /**
  * Opens the control panel (MCP Apps). Hosts that support MCP Apps render
- * `ui://skillshare/control-panel` with this result; others get the summary.
+ * `ui://shareskill/control-panel` with this result; others get the summary.
  */
 export const openControlPanelTool = defineTool({
 	name: "open_control_panel",
-	description: "Open skillshare's control panel to manage your skills, sharing and skill list.",
+	description: "Open shareskill's control panel to manage your skills, sharing and skill list.",
 	inputSchema: {},
 	annotations: { readOnlyHint: true, openWorldHint: false },
 	meta: {

@@ -109,7 +109,7 @@ Array.prototype.forEach.call(lists, function (list) {
  *
  * Handles: ui/initialize (host info, capabilities, theme), the initialized
  * and size-changed notifications, tools/call (POST /account/tools/call with
- * the CSRF token from <meta name="skillshare-csrf">), ui/open-link (same-origin
+ * the CSRF token from <meta name="shareskill-csrf">), ui/open-link (same-origin
  * /confirm/ pages or any https URL, in a new tab with noopener), ping and
  * logging. Anything else gets "method not found". Theme changes are pushed
  * with ui/notifications/host-context-changed.
@@ -120,7 +120,7 @@ Array.prototype.forEach.call(lists, function (list) {
 export const BRIDGE_SCRIPT = `(function () {
 "use strict";
 var PROTOCOL_VERSION = "2026-01-26";
-var csrfMeta = document.querySelector('meta[name="skillshare-csrf"]');
+var csrfMeta = document.querySelector('meta[name="shareskill-csrf"]');
 var csrf = csrfMeta ? csrfMeta.getAttribute("content") || "" : "";
 var dark = window.matchMedia ? window.matchMedia("(prefers-color-scheme: dark)") : null;
 var initialized = false;
@@ -148,7 +148,7 @@ function callTool(params) {
   return fetch("/account/tools/call", {
     method: "POST",
     credentials: "same-origin",
-    headers: { "Content-Type": "application/json", Accept: "application/json", "X-Skillshare-CSRF": csrf },
+    headers: { "Content-Type": "application/json", Accept: "application/json", "X-Shareskill-CSRF": csrf },
     body: JSON.stringify({ name: name, arguments: args })
   }).then(function (response) {
     return response.json().then(function (body) { return { response: response, body: body }; }, function () { return { response: response, body: null }; });
@@ -158,7 +158,7 @@ function callTool(params) {
     if (r.body && r.body.error && typeof r.body.error.message === "string") return errorResult(String(r.body.error.code || "error"), r.body.error.message);
     return errorResult("internal", "The request failed (HTTP " + r.response.status + "). Reload the page and try again.");
   }, function () {
-    return errorResult("network", "Couldn't reach skillshare. Check your connection and try again.");
+    return errorResult("network", "Couldn't reach shareskill. Check your connection and try again.");
   });
 }
 function openLink(params) {
@@ -181,7 +181,7 @@ window.addEventListener("message", function (event) {
     case "ui/initialize":
       reply(msg.id, {
         protocolVersion: PROTOCOL_VERSION,
-        hostInfo: { name: "skillshare web", version: "1.2.0" },
+        hostInfo: { name: "shareskill web", version: "1.2.0" },
         hostCapabilities: { openLinks: {}, serverTools: {}, logging: {} },
         hostContext: hostContext()
       });

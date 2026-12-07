@@ -1,6 +1,6 @@
 # Services
 
-The domain logic of skillshare lives here, once, and is shared by the MCP tools
+The domain logic of shareskill lives here, once, and is shared by the MCP tools
 (`src/mcp/tools/*.ts`) and the REST routes (`src/api/routes/*.ts`). Tools and
 routes stay thin: parse input, call a service, format the output.
 
@@ -16,7 +16,7 @@ export async function shareSkill(ctx: AppContext, input: ShareSkillInput): Promi
   is the authenticated caller; never take a user id from `input` for
   authorization decisions.
 - `input` is already shape-validated by the caller (zod schemas from
-  `@skillshare/core/api` where they exist), but the service enforces every
+  `@shareskill/core/api` where they exist), but the service enforces every
   rule itself: visibility (`VISIBLE_TO_VIEWER` in `src/db.ts`), ownership,
   COMPANY_DOMAINS, rate limits.
 - Return plain JSON-serializable data (snake_case keys, matching the REST
@@ -48,7 +48,7 @@ One file per area: `skills.ts`, `sharing.ts`, `transfers.ts`, `installs.ts`,
 `confirmations.ts`, `invites.ts`, `admin.ts`. `profile.ts` is the example.
 `skill-list.ts` (the MCP skill list, usage counting) and `skill-files.ts`
 (verified, cached file contents for the MCP Skills extension) were added in
-v1.1. `skillshare-skill.ts` (the built-in skillshare skill,
-`skillshareSkillMarkdown(origin)`, filled from `skills/skillshare/SKILL.md`)
+v1.1. `shareskill-skill.ts` (the built-in shareskill skill,
+`shareskillSkillMarkdown(origin)`, filled from `skills/shareskill/SKILL.md`)
 was added in v1.2. It takes an origin, not an AppContext: the content is the
 same for every user.

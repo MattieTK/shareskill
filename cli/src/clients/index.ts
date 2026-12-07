@@ -32,9 +32,9 @@ export interface ResolvedClient {
   hook: HookSupport;
 }
 
-/** `claude-code` → `SKILLSHARE_CLAUDE_CODE_USER_DIR`. */
+/** `claude-code` → `SHARESKILL_CLAUDE_CODE_USER_DIR`. */
 export function overrideEnvName(id: string, which: "USER" | "PROJECT"): string {
-  return `SKILLSHARE_${id.toUpperCase().replace(/-/g, "_")}_${which}_DIR`;
+  return `SHARESKILL_${id.toUpperCase().replace(/-/g, "_")}_${which}_DIR`;
 }
 
 export async function which(ctx: Ctx, binary: string): Promise<string | undefined> {
@@ -160,7 +160,7 @@ export function parseClientList(values: string[] | undefined): LocalClientId[] |
     const id = raw === "claude" ? "claude-code" : raw === "open-code" ? "opencode" : raw;
     if (id === "all") return CLIENT_DEFS.map((c) => c.id);
     if (id === "chatgpt") {
-      throw usageError("ChatGPT has no local filesystem, so there is nothing to install.", "In ChatGPT, use the skillshare MCP connector's `use_skill_in_chat` tool instead.");
+      throw usageError("ChatGPT has no local filesystem, so there is nothing to install.", "In ChatGPT, use the shareskill MCP connector's `use_skill_in_chat` tool instead.");
     }
     const def = clientDef(id);
     if (!def) throw usageError(`Unknown client "${raw}".`, `Known clients: ${CLIENT_DEFS.map((c) => c.id).join(", ")}.`);
@@ -184,7 +184,7 @@ export async function chooseClients(
     const chosen = all.filter((c) => explicit.includes(c.id));
     const disabled = chosen.filter((c) => c.disabled);
     if (disabled.length > 0) {
-      throw new CliError("client_disabled", `Client ${disabled.map((c) => c.id).join(", ")} is disabled in ${"~/.skillshare/config.json"}.`);
+      throw new CliError("client_disabled", `Client ${disabled.map((c) => c.id).join(", ")} is disabled in ${"~/.shareskill/config.json"}.`);
     }
     return chosen;
   }
@@ -195,7 +195,7 @@ export async function chooseClients(
   const detected = all.filter((c) => c.detected);
   if (detected.length === 0) {
     throw new CliError("no_clients", "No supported agent clients were detected on this machine.", {
-      hint: `Pass --client (${all.map((c) => c.id).join(", ")}). Run \`skillshare clients\` to see where each one is looked for.`,
+      hint: `Pass --client (${all.map((c) => c.id).join(", ")}). Run \`shareskill clients\` to see where each one is looked for.`,
     });
   }
   if (opts.allDetected || !ctx.interactive || detected.length === 1) return detected;

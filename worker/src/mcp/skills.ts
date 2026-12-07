@@ -1,15 +1,15 @@
 import type { Skill, SkillReadResult, SkillSource } from "@modelcontextprotocol/server/ext/skills";
 import { SkillsExtension } from "@modelcontextprotocol/server/ext/skills";
-import type { ManifestEntry } from "@skillshare/core";
+import type { ManifestEntry } from "@shareskill/core";
 import type { AppContext } from "../context.ts";
 import { manifestOf, readSkillFile, withinMcpLimits } from "../services/skill-files.ts";
 import { listedSkillsPage, recordSkillUse, visibleSkillVersion, type ListingPosition, type VisibleSkillVersion } from "../services/skill-list.ts";
 import { accessFor, parseFrontmatter, skillIdOf } from "../services/skills.ts";
-import { SKILLSHARE_SKILL_NAME, skillshareSkillFile } from "../services/skillshare-skill.ts";
+import { SHARESKILL_SKILL_NAME, shareskillSkillFile } from "../services/shareskill-skill.ts";
 
 /**
  * The MCP Skills extension (SEP-2640, `io.modelcontextprotocol/skills`;
- * docs/SPEC.md §13.2), served from the signed-in user's view of skillshare.
+ * docs/SPEC.md §13.2), served from the signed-in user's view of shareskill.
  *
  * - URIs: `skill://<host>/<handle>/<name>/<path>`, `<host>` = the hostname of
  *   the service origin (PUBLIC_URL in production). Path segments are
@@ -25,8 +25,8 @@ import { SKILLSHARE_SKILL_NAME, skillshareSkillFile } from "../services/skillsha
  *   all, with a log line. They stay available through the tools and the CLI.
  * - Reading a version's `SKILL.md` records the reader in `skill_uses`
  *   (owners excluded).
- * - Built-in: `skill://<host>/_builtin/skillshare/SKILL.md`, the skillshare
- *   skill itself (docs/SPEC.md §15; src/services/skillshare-skill.ts). It is
+ * - Built-in: `skill://<host>/_builtin/shareskill/SKILL.md`, the shareskill
+ *   skill itself (docs/SPEC.md §15; src/services/shareskill-skill.ts). It is
  *   always first in every signed-in user's list (skill_list_prefs don't apply),
  *   read-only, a single file, its digest computed from the filled content,
  *   and its reads are not counted. `_builtin` can't be a handle (handles are
@@ -36,7 +36,7 @@ import { SKILLSHARE_SKILL_NAME, skillshareSkillFile } from "../services/skillsha
 export const SKILLS_PAGE_SIZE = 100;
 /** `ttlMs` for every skills result (lists, entries, file reads). See README "Skills over MCP" for why reads aren't longer. */
 export const SKILLS_CACHE_TTL_MS = 60_000;
-const META_PREFIX = "io.skillshare/";
+const META_PREFIX = "io.shareskill/";
 /** First path segment of built-in skills. Never a handle: handles are `[a-z0-9-]`. */
 export const BUILTIN_NAMESPACE = "_builtin";
 
@@ -133,10 +133,10 @@ export function skillEntry(ctx: AppContext, base: string, skill: VisibleSkillVer
 	};
 }
 
-/** The built-in skillshare skill's entry for `origin` (one file: its filled SKILL.md). */
+/** The built-in shareskill skill's entry for `origin` (one file: its filled SKILL.md). */
 export async function builtinSkillEntry(origin: string): Promise<Skill> {
-	const file = await skillshareSkillFile(origin);
-	const uri = `${skillBaseUri(origin)}${BUILTIN_NAMESPACE}/${SKILLSHARE_SKILL_NAME}/SKILL.md`;
+	const file = await shareskillSkillFile(origin);
+	const uri = `${skillBaseUri(origin)}${BUILTIN_NAMESPACE}/${SHARESKILL_SKILL_NAME}/SKILL.md`;
 	return {
 		uri,
 		frontmatter: file.frontmatter as Skill["frontmatter"],
@@ -145,16 +145,16 @@ export async function builtinSkillEntry(origin: string): Promise<Skill> {
 	};
 }
 
-/** Whether a parsed skill URI is the built-in skillshare skill's SKILL.md (the only thing under `_builtin`). */
+/** Whether a parsed skill URI is the built-in shareskill skill's SKILL.md (the only thing under `_builtin`). */
 function isBuiltinSkillMd(parsed: { namespace: string; name: string; path: string }): boolean {
-	return parsed.namespace === BUILTIN_NAMESPACE && parsed.name === SKILLSHARE_SKILL_NAME && parsed.path === "SKILL.md";
+	return parsed.namespace === BUILTIN_NAMESPACE && parsed.name === SHARESKILL_SKILL_NAME && parsed.path === "SKILL.md";
 }
 
 /**
  * The `SkillSource` for one request. `context()` returns the signed-in user's
  * AppContext (it throws if the account no longer exists).
  */
-export function skillshareSkillSource(context: () => Promise<AppContext>): SkillSource {
+export function shareskillSkillSource(context: () => Promise<AppContext>): SkillSource {
 	/** Resolves a URI to a skill the viewer can see (authorization first), or null. */
 	async function resolve(uri: string): Promise<{ ctx: AppContext; base: string; skill: VisibleSkillVersion; path: string } | null> {
 		const ctx = await context();
@@ -194,7 +194,7 @@ export function skillshareSkillSource(context: () => Promise<AppContext>): Skill
 
 		async read(uri): Promise<SkillReadResult | undefined> {
 			const own = await builtin(uri);
-			if (own) return { text: (await skillshareSkillFile(own.ctx.origin)).text, mimeType: "text/markdown" };
+			if (own) return { text: (await shareskillSkillFile(own.ctx.origin)).text, mimeType: "text/markdown" };
 			const found = await resolve(uri);
 			if (!found) return undefined;
 			const file = await readSkillFile(found.ctx, found.skill, found.path);
@@ -214,7 +214,7 @@ export function skillshareSkillSource(context: () => Promise<AppContext>): Skill
 /** The extension instance for one request (attach it to that request's McpServer). */
 export function skillsExtensionFor(context: () => Promise<AppContext>, origin: string): SkillsExtension {
 	return new SkillsExtension({
-		source: skillshareSkillSource(context),
+		source: shareskillSkillSource(context),
 		baseUri: skillBaseUri(origin),
 		cacheHint: { ttlMs: SKILLS_CACHE_TTL_MS, cacheScope: "private" },
 		onWarning: (warning) => console.warn("skills extension", warning),

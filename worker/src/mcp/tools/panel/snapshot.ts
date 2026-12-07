@@ -1,4 +1,4 @@
-import type { Transfer } from "@skillshare/core/api";
+import type { Transfer } from "@shareskill/core/api";
 import type { AppContext } from "../../../context.ts";
 import { all, nowIso, VISIBLE_TO_VIEWER, type SkillRow, type Visibility } from "../../../db.ts";
 import { CONFIRMATION_TTL_MS } from "../../../services/confirmations.ts";
@@ -170,7 +170,7 @@ export function snapshotSummary(snapshot: PanelSnapshot): string {
 	const incoming = snapshot.transfers.incoming.filter((t) => t.status === "awaiting_recipient").length;
 	const outgoing = snapshot.transfers.outgoing.filter((t) => t.status === "awaiting_recipient" || t.status === "awaiting_sender").length;
 	const parts = [
-		`skillshare control panel for @${snapshot.me.handle}: ${mine} skill${mine === 1 ? "" : "s"} you own`,
+		`shareskill control panel for @${snapshot.me.handle}: ${mine} skill${mine === 1 ? "" : "s"} you own`,
 		`${listed} skill${listed === 1 ? "" : "s"} in your MCP skill list (of ${snapshot.available_skills.length}${snapshot.truncated ? "+" : ""} available from colleagues plus your own)`,
 		`${incoming} incoming and ${outgoing} outgoing open transfer${incoming + outgoing === 1 ? "" : "s"}.`,
 	];

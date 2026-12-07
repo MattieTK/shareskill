@@ -4,7 +4,7 @@ import { AppError } from "../errors.ts";
 
 /**
  * Parses and validates request input with a zod schema (use the schemas from
- * `@skillshare/core/api` where they exist). Failures become a 400
+ * `@shareskill/core/api` where they exist). Failures become a 400
  * `invalid_request` with the zod issues in `details`.
  *
  *   const body = await parseJson(c, ShareSkillRequest);

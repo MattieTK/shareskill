@@ -1,4 +1,4 @@
-import { DeleteSkillRequestSchema } from "@skillshare/core/api";
+import { DeleteSkillRequestSchema } from "@shareskill/core/api";
 import { z } from "zod";
 import { deleteSkill } from "../../../services/deletion.ts";
 import { defineTool } from "../../tool.ts";
@@ -7,7 +7,7 @@ import { elicitFor, governanceResult } from "./result.ts";
 export const deleteSkillTool = defineTool({
 	name: "delete_skill",
 	description:
-		"Delete a skill you own from skillshare (all versions). Needs the user's confirmation. Copies already installed on people's machines are not removed.",
+		"Delete a skill you own from shareskill (all versions). Needs the user's confirmation. Copies already installed on people's machines are not removed.",
 	inputSchema: {
 		id: z.string().describe("Skill id, @handle/skill-name"),
 		confirmation_id: DeleteSkillRequestSchema.shape.confirmation_id.describe("From a previous confirmation_required response, after the user confirmed"),

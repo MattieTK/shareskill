@@ -28,7 +28,7 @@ function Root({ store, ctl }: { store: Store; ctl: Controller }) {
 
 async function main(): Promise<void> {
 	const store = createStore();
-	const app = new App({ name: "skillshare-control-panel", version: "1.0.0" }, {}, { autoResize: true });
+	const app = new App({ name: "shareskill-control-panel", version: "1.0.0" }, {}, { autoResize: true });
 	const bridge: Bridge = {
 		callTool: (call) => app.callServerTool({ name: call.name, arguments: call.arguments }) as Promise<ToolResultLike>,
 		async openLink(url) {

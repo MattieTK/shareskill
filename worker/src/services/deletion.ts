@@ -1,4 +1,4 @@
-import type { DeleteSkillResult as CoreDeleteSkillResult } from "@skillshare/core/api";
+import type { DeleteSkillResult as CoreDeleteSkillResult } from "@shareskill/core/api";
 import { audit } from "../audit.ts";
 import type { AppContext } from "../context.ts";
 import { all, batch, first, nowIso, stmt } from "../db.ts";
@@ -18,7 +18,7 @@ import { openTransfersOf } from "./transfers.ts";
 
 export const INSTALLED_COPIES_NOTICE = "Copies already installed on people's machines are not removed.";
 
-/** `DeleteSkillResult` from @skillshare/core/api, with `cancelled_transfers` always set. */
+/** `DeleteSkillResult` from @shareskill/core/api, with `cancelled_transfers` always set. */
 export type DeleteSkillResult = CoreDeleteSkillResult & { cancelled_transfers: string[] };
 
 export async function deleteSkill(
@@ -30,7 +30,7 @@ export async function deleteSkill(
 
 	const gate = await confirmationGate(ctx, {
 		action: "skill.delete",
-		message: `Delete ${skillId} from skillshare: nobody will be able to find, install or update it any more, and all its versions are removed. ${INSTALLED_COPIES_NOTICE}`,
+		message: `Delete ${skillId} from shareskill: nobody will be able to find, install or update it any more, and all its versions are removed. ${INSTALLED_COPIES_NOTICE}`,
 		payload: { skill: skillId, skill_uuid: skill.id },
 		confirmationId: input.confirmation_id,
 		elicit: input.elicit,
@@ -84,7 +84,7 @@ export async function deleteSkill(
 	return {
 		deleted: true,
 		id: skillId,
-		message: `Deleted ${skillId} from skillshare. ${INSTALLED_COPIES_NOTICE} Ask people who installed it to uninstall it if needed.`,
+		message: `Deleted ${skillId} from shareskill. ${INSTALLED_COPIES_NOTICE} Ask people who installed it to uninstall it if needed.`,
 		cancelled_transfers: transfers.map((transfer) => transfer.id),
 	};
 }

@@ -1,5 +1,5 @@
-import type { BundleInputFile, ValidationIssue } from "@skillshare/core";
-import type { Finding } from "@skillshare/core/api";
+import type { BundleInputFile, ValidationIssue } from "@shareskill/core";
+import type { Finding } from "@shareskill/core/api";
 import { lstat, readdir, readFile } from "node:fs/promises";
 import { join, relative, sep } from "node:path";
 import { CliError, EXIT } from "./errors.ts";
@@ -76,8 +76,8 @@ export function findingsError(findings: Finding[] | { id: string }[], dir: strin
       exitCode: EXIT.BLOCKED,
       details: { findings },
       hint:
-        `Remove the secrets (best), or add the comment \`skillshare:allow-secret\` on a line that is a false positive, ` +
-        `or publish anyway by acknowledging each finding: \`skillshare publish ${dir} ${ackArgs}\` ` +
+        `Remove the secrets (best), or add the comment \`shareskill:allow-secret\` on a line that is a false positive, ` +
+        `or publish anyway by acknowledging each finding: \`shareskill publish ${dir} ${ackArgs}\` ` +
         `(this needs a browser confirmation).`,
     },
   );
