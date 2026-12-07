@@ -219,22 +219,34 @@ describe("unpackBundle rules", () => {
     await expectBundleError(unpackBundle(await rawTgz([skill, { name: "big.md", data: big }])), "bundle_file_too_large");
   });
 
-  it("enforces the file-type allowlist", async () => {
+  it("accepts any valid UTF-8 text file and rejects disallowed binary, key and .env files", async () => {
     const e = await expectBundleError(
-      unpackBundle(await rawTgz([skill, { name: "tool.exe", data: "MZ" }, { name: ".env", data: "A=1" }, { name: "noext", data: "data" }])),
+      unpackBundle(
+        await rawTgz([
+          skill,
+          { name: "tool.exe", data: "MZ" },
+          { name: ".env", data: "A=1" },
+          { name: ".env.local", data: "A=1" },
+          { name: "certs/dev.pem", data: "-----BEGIN CERTIFICATE-----\n" },
+        ]),
+      ),
       "bundle_file_type",
     );
-    expect(e.issues.map((i) => i.path).sort()).toEqual([".env", "noext", "tool.exe"]);
+    expect(e.issues.map((i) => i.path).sort()).toEqual([".env", ".env.local", "certs/dev.pem", "tool.exe"]);
     expect(e.issues.find((i) => i.path === "tool.exe")!.message).toMatch(/\.exe extension is not allowed|not allowed/);
     const ok = await unpackBundle(
       await rawTgz([
         skill,
         { name: "LICENSE", data: "MIT" },
         { name: ".env.example", data: "TOKEN=<your-token>" },
+        { name: "lean-gate-fixtures/lean-toolchain", data: "leanprover/lean4:v4.14.0\n" },
+        { name: "lean-gate-fixtures/Main.lean", data: "def main : IO Unit := IO.println \"ok\"\n" },
         { name: "scripts/tool", data: "#!/usr/bin/env python3\nprint(1)\n", mode: 0o755 },
         { name: "diagram.svg", data: "<svg xmlns='http://www.w3.org/2000/svg'/>" },
       ]),
     );
+    expect(ok.files.map((f) => f.path)).toContain("lean-gate-fixtures/lean-toolchain");
+    expect(ok.files.map((f) => f.path)).toContain("lean-gate-fixtures/Main.lean");
     expect(ok.files.map((f) => f.path)).toContain("scripts/tool");
     expect(ok.files.find((f) => f.path === "scripts/tool")!.executable).toBe(true);
   });
