@@ -6,6 +6,7 @@ import {
 	type ConsentDescription,
 } from "@cloudflare/workers-oauth-provider";
 import { Hono, type Context } from "hono";
+import { accessEdgeConfig } from "../auth/access-edge.ts";
 import { accessConfig, buildAuthorizeUrl, exchangeCode, upstreamRedirectUri, UpstreamAuthError, verifyIdToken } from "../auth/access.ts";
 import { createPkcePair, randomToken, timingSafeEqual } from "../auth/crypto.ts";
 import { devAuthState, serviceOrigin } from "../auth/dev.ts";
@@ -345,5 +346,5 @@ authRoutes.post("/logout", (c) => {
 	if (!isSameOriginPost(c.req.raw)) return errorPage(403, "Forbidden", "Cross-site form submission refused.");
 	const headers = new Headers();
 	headers.append("Set-Cookie", clearCookieHeader(SESSION_COOKIE));
-	return redirect("/", headers);
+	return redirect(accessEdgeConfig(c.env) ? "/cdn-cgi/access/logout" : "/", headers);
 });

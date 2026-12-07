@@ -35,7 +35,10 @@ describe("login", () => {
     const authorize = new URL(ctx.opened[0]!);
     expect(authorize.pathname).toBe("/authorize");
     expect(authorize.searchParams.get("code_challenge_method")).toBe("S256");
+    expect(authorize.searchParams.get("resource")).toBe(new URL(server.url).origin);
     expect(authorize.searchParams.get("redirect_uri")).toMatch(/^http:\/\/127\.0\.0\.1:\d+\/callback$/);
+    const tokenReq = server.state.requests.find((q) => q.path === "/oauth/token")!;
+    expect(tokenReq.body).toMatchObject({ resource: new URL(server.url).origin });
     const reg = server.state.requests.find((q) => q.path === "/oauth/register")!;
     expect(reg.body).toMatchObject({ redirect_uris: ["http://127.0.0.1/callback"], token_endpoint_auth_method: "none" });
 

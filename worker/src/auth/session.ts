@@ -1,3 +1,4 @@
+import { getAccessEdgeUser } from "./access-edge.ts";
 import { serviceOrigin } from "./dev.ts";
 import { env as workersEnv } from "cloudflare:workers";
 import { createAppContext, type AppContext, type User } from "../context.ts";
@@ -68,6 +69,8 @@ export async function createSessionCookie(env: Env, user: User): Promise<string>
 
 /** The session's user, or null (no cookie, tampered, expired, or user gone). */
 export async function readSessionUser(request: Request, env: Env): Promise<User | null> {
+	const edgeUser = getAccessEdgeUser(request);
+	if (edgeUser) return edgeUser;
 	const value = readCookie(request, SESSION_COOKIE);
 	if (!value) return null;
 	const payload = await unsealJson<SessionPayload>(cookieSecret(env), SESSION_PURPOSE, value);
