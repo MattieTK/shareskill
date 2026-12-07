@@ -195,12 +195,14 @@ export async function browserLogin(ctx: Ctx, out: Output, server: string, opts: 
   const clientId = await registerClient(ctx, server, meta);
   const { verifier, challenge } = pkcePair();
   const state = b64url(randomBytes(16));
+  const resource = new URL(server).origin;
   const callback = await startCallbackServer(state, opts.timeoutMs ?? 5 * 60_000);
   try {
     const authorize = new URL(meta.authorization_endpoint);
     authorize.searchParams.set("response_type", "code");
     authorize.searchParams.set("client_id", clientId);
     authorize.searchParams.set("redirect_uri", callback.redirectUri);
+    authorize.searchParams.set("resource", resource);
     authorize.searchParams.set("code_challenge", challenge);
     authorize.searchParams.set("code_challenge_method", "S256");
     authorize.searchParams.set("state", state);
@@ -215,6 +217,7 @@ export async function browserLogin(ctx: Ctx, out: Output, server: string, opts: 
       redirect_uri: callback.redirectUri,
       client_id: clientId,
       code_verifier: verifier,
+      resource,
     });
     return { clientId, tokens, meta };
   } finally {

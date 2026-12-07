@@ -85,6 +85,24 @@ describe("publish", () => {
     expect(finals.at(-1)!.body.confirmation_id).toMatch(/^conf_/);
   });
 
+  it("retries same-origin signed bundle PUT with Bearer token when edge auth returns 401", async () => {
+    const ctx = await setup();
+    const dir = await writeSkill(ctx.cwd, "edge-auth-skill");
+    server.state.requireAuthOnBundles = true;
+    try {
+      const before = server.state.requests.length;
+      const r = await cli(ctx, "publish", dir, "--json");
+      expect(r.code, r.stdout + r.stderr).toBe(0);
+      expect(r.json.skill.id).toBe("@jane/edge-auth-skill");
+      const puts = server.state.requests.slice(before).filter((q) => q.method === "PUT");
+      expect(puts).toHaveLength(2);
+      expect(puts[0]?.auth).toBeUndefined();
+      expect(puts[1]?.auth).toMatch(/^Bearer at_/);
+    } finally {
+      server.state.requireAuthOnBundles = false;
+    }
+  });
+
   it("dry run validates without a server", async () => {
     const ctx = await makeCtx();
     const dir = await writeSkill(ctx.cwd, "dry");

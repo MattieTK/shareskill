@@ -43,25 +43,31 @@ pnpm build        # panel, then worker, then CLI
 
 ### 2. Create the Access application
 
-In the Cloudflare dashboard, go to Zero Trust → Access controls → Applications → Add an application → SaaS application, and choose OIDC.
+You can integrate with Cloudflare Access in either of two ways:
 
-- Redirect URL: `https://<your-skillshare-host>/callback`
-- Turn on PKCE.
-- Scopes: `openid`, `email`, `profile`.
-- Policy: who may sign in, usually everyone in your company.
-
-Copy the client ID, client secret, and the authorization, token and key (JWKS) endpoints.
+- **Option A — Access for SaaS (OIDC):** `skillshare` runs its own OAuth 2.1 server and uses Access as the upstream OIDC identity provider. In the Cloudflare dashboard, go to Zero Trust → Access controls → Applications → Add an application → SaaS application, and choose OIDC:
+  - Redirect URL: `https://<your-skillshare-host>/callback`
+  - Turn on PKCE.
+  - Scopes: `openid`, `email`, `profile`.
+  - Policy: who may sign in, usually everyone in your company.
+  - Copy the client ID, client secret, and the authorization, token and key (JWKS) endpoints.
+- **Option B — Self-hosted Access app with Managed OAuth:** Cloudflare Access sits in front of the Worker (protecting all browser, MCP, and CLI requests at the edge with no Access bypass rules) and acts as the OAuth 2.0 server itself, forwarding a signed `Cf-Access-Jwt-Assertion` header that the Worker verifies on every request. In the Cloudflare dashboard, create a Self-hosted Access application for your Worker/domain:
+  - Policy: who may sign in (for example, your company's email domain).
+  - Under **Advanced settings**, turn on **Managed OAuth** with Dynamic Client Registration enabled (allow `localhost`, `127.0.0.1`, and the redirect URIs of any web MCP clients you use).
+  - Copy your team domain (`<team>.cloudflareaccess.com`) and the application's **AUD** tag. You do not need the `ACCESS_CLIENT_*` / `ACCESS_*_URL` secrets below — only `COOKIE_ENCRYPTION_KEY` and `BUNDLE_URL_SIGNING_KEY`.
 
 ### 3. Write the secrets file
 
 Create `secrets.env` in the repository root. It is git-ignored; never commit it.
 
 ```sh
+# Required for Option A (Access for SaaS OIDC); omit for Option B (Managed OAuth)
 ACCESS_CLIENT_ID=...
 ACCESS_CLIENT_SECRET=...
 ACCESS_AUTHORIZATION_URL=https://<team>.cloudflareaccess.com/cdn-cgi/access/sso/oidc/<id>/authorization
 ACCESS_TOKEN_URL=https://<team>.cloudflareaccess.com/cdn-cgi/access/sso/oidc/<id>/token
 ACCESS_JWKS_URL=https://<team>.cloudflareaccess.com/cdn-cgi/access/sso/oidc/<id>/jwks
+# Always required
 COOKIE_ENCRYPTION_KEY=<output of: openssl rand -hex 32>
 BUNDLE_URL_SIGNING_KEY=<output of: openssl rand -hex 32>
 ```
@@ -78,6 +84,9 @@ export SKILLSHARE_ADMIN_EMAILS=it-lead@acme.com              # who can open /adm
 export SKILLSHARE_INVITE_FROM=skillshare@acme.com            # invite sender; its domain must be onboarded to Email Service
 export SKILLSHARE_PUBLIC_URL=https://skillshare.acme.com     # the https origin people will use
 export SKILLSHARE_DOMAIN=skillshare.acme.com                 # custom domain to attach (optional)
+# Option B (Self-hosted Access app with Managed OAuth) only:
+export SKILLSHARE_ACCESS_TEAM_DOMAIN=<team>.cloudflareaccess.com
+export SKILLSHARE_ACCESS_EDGE_AUD=<application-aud-tag>
 ```
 
 If you use the environment variables, set them for **every** deploy. Without them, the deploy falls back to the `example.com` defaults in the config, and sign-in breaks.

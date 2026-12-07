@@ -93,7 +93,12 @@ export class Api {
       res = await this.ctx.fetch(tokenUrl, {
         method: "POST",
         headers: { "Content-Type": "application/x-www-form-urlencoded", Accept: "application/json" },
-        body: new URLSearchParams({ grant_type: "refresh_token", refresh_token: this.auth.refresh_token, client_id: this.auth.client_id }),
+        body: new URLSearchParams({
+          grant_type: "refresh_token",
+          refresh_token: this.auth.refresh_token,
+          client_id: this.auth.client_id,
+          resource: new URL(this.server).origin,
+        }),
         signal: signalFor(this.opts),
       });
     } catch (error) {
@@ -157,18 +162,36 @@ export class Api {
     }
   }
 
-  /** Unauthenticated GET/PUT against a signed bundle URL. */
+  /**
+   * GET/PUT against a signed bundle URL. Tries unauthenticated first (the HMAC
+   * token in the path is the credential); if a same-origin edge proxy (such as
+   * Cloudflare Access Managed OAuth) answers 401, retries with the Bearer token.
+   */
   async signed(method: "GET" | "PUT", url: string, body?: Uint8Array): Promise<Uint8Array> {
-    let res: Response;
-    try {
-      res = await this.ctx.fetch(this.absolute(url), {
-        method,
-        headers: body ? { "Content-Type": "application/gzip" } : {},
-        body,
-        signal: signalFor({ ...this.opts, timeoutMs: this.opts.timeoutMs ?? 120_000 }),
-      });
-    } catch (error) {
-      throw networkError(this.server, error);
+    const target = this.absolute(url);
+    const sendSigned = async (withBearer: boolean): Promise<Response> => {
+      const headers: Record<string, string> = body ? { "Content-Type": "application/gzip" } : {};
+      if (withBearer) headers.Authorization = `Bearer ${this.auth.access_token}`;
+      try {
+        return await this.ctx.fetch(target, {
+          method,
+          headers,
+          body,
+          signal: signalFor({ ...this.opts, timeoutMs: this.opts.timeoutMs ?? 120_000 }),
+        });
+      } catch (error) {
+        throw networkError(this.server, error);
+      }
+    };
+
+    let res = await sendSigned(false);
+    if (res.status === 401 && new URL(target).origin === new URL(this.server).origin) {
+      if (this.expiresSoon()) await this.refresh();
+      res = await sendSigned(true);
+      if (res.status === 401) {
+        await this.refresh();
+        res = await sendSigned(true);
+      }
     }
     const bytes = new Uint8Array(await res.arrayBuffer());
     if (!res.ok) {

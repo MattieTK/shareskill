@@ -16,6 +16,13 @@ const company = {
 	PUBLIC_URL: "https://skillshare.example.com",
 	/** JSON array of {id, regex, description} for company-internal token formats. */
 	EXTRA_SECRET_PATTERNS: "[]",
+	/**
+	 * Optional Cloudflare Access edge auth (self-hosted Access app with Managed OAuth).
+	 * When both are set in production, the Worker verifies `Cf-Access-Jwt-Assertion`
+	 * instead of running its own OAuthProvider + Access for SaaS OIDC flow.
+	 */
+	ACCESS_TEAM_DOMAIN: "",
+	ACCESS_EDGE_AUD: "",
 };
 
 /** The origin `cf dev` serves on (Vite's default port). */
@@ -98,6 +105,8 @@ export default defineConfig(({ mode }) => {
 				PUBLIC_URL: bindings.text<string>(dev("PUBLIC_URL", local ? DEV_PUBLIC_URL : company.PUBLIC_URL)),
 				AUTH_MODE: bindings.text<"access" | "dev">(dev("AUTH_MODE", local ? "dev" : "access") as "access" | "dev"),
 				EXTRA_SECRET_PATTERNS: bindings.text<string>(dev("EXTRA_SECRET_PATTERNS", company.EXTRA_SECRET_PATTERNS)),
+				ACCESS_TEAM_DOMAIN: bindings.text<string>(dev("ACCESS_TEAM_DOMAIN", company.ACCESS_TEAM_DOMAIN)),
+				ACCESS_EDGE_AUD: bindings.text<string>(dev("ACCESS_EDGE_AUD", company.ACCESS_EDGE_AUD)),
 
 				// Secrets (§11). Locally they come from .dev.vars (see .dev.vars.example).
 				ACCESS_CLIENT_ID: bindings.secret(),

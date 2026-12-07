@@ -48,6 +48,8 @@ export interface FakeServer {
     confirmAfterPolls: number;
     /** Serve wrong bytes from /b/dl. */
     corruptDownloads: boolean;
+    /** Simulate an edge proxy (e.g. Cloudflare Access Managed OAuth) requiring Bearer auth on /b/*. */
+    requireAuthOnBundles: boolean;
     tokens: Set<string>;
     refreshTokens: Set<string>;
     codes: Map<string, { challenge: string; redirectUri: string; clientId: string }>;
@@ -78,6 +80,7 @@ export async function startFakeServer(): Promise<FakeServer> {
     confirmOutcome: "confirmed",
     confirmAfterPolls: 2,
     corruptDownloads: false,
+    requireAuthOnBundles: false,
     tokens: new Set(),
     refreshTokens: new Set(),
     codes: new Map(),
@@ -210,9 +213,13 @@ export async function startFakeServer(): Promise<FakeServer> {
       return json(res, 200, { access_token: access, refresh_token: refresh, token_type: "bearer", expires_in: 3600 });
     }
 
-    // --- signed bundle URLs (no auth) ---------------------------------------
+    // --- signed bundle URLs (no auth unless requireAuthOnBundles is set) -----
     const dl = /^\/b\/dl\/(.+)$/.exec(path);
     if (dl && method === "GET") {
+      if (state.requireAuthOnBundles) {
+        const token = (req.headers.authorization ?? "").replace(/^Bearer /, "");
+        if (!state.tokens.has(token)) return json(res, 401, { error: "invalid_token" });
+      }
       const bytes = downloads.get(dl[1]!);
       if (!bytes) return error(res, 404, "not_found", "unknown token");
       const out = state.corruptDownloads ? new Uint8Array([...bytes.slice(0, -1), bytes[bytes.length - 1]! ^ 0xff]) : bytes;
@@ -222,6 +229,10 @@ export async function startFakeServer(): Promise<FakeServer> {
     }
     const ul = /^\/b\/ul\/(.+)$/.exec(path);
     if (ul && method === "PUT") {
+      if (state.requireAuthOnBundles) {
+        const token = (req.headers.authorization ?? "").replace(/^Bearer /, "");
+        if (!state.tokens.has(token)) return json(res, 401, { error: "invalid_token" });
+      }
       const slot = [...state.uploads.values()].find((u) => u.token === ul[1]);
       if (!slot || slot.bytes) return error(res, 410, "gone", "upload token used or unknown");
       slot.bytes = new Uint8Array(raw);
