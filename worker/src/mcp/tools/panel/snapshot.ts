@@ -49,6 +49,8 @@ export interface PanelAvailableSkill {
 	latest_version: number | null;
 	listed: boolean;
 	listed_by_default: boolean;
+	pinned_version: number | null;
+	auto_update: boolean;
 }
 
 export interface PanelSnapshot {
@@ -146,6 +148,8 @@ export async function buildPanelSnapshot(ctx: AppContext): Promise<PanelSnapshot
 				latest_version: skill.latest_version,
 				listed: pref?.listed ?? false,
 				listed_by_default: pref?.listed_by_default ?? false,
+				pinned_version: pref?.pinned_version ?? null,
+				auto_update: pref?.auto_update ?? false,
 			};
 		}),
 		truncated,

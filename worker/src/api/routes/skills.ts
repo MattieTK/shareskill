@@ -55,8 +55,8 @@ skillsRoutes.get("/skills/:ns/:name/stats", async (c) => c.json(await skillStats
 /** Whether the skill is in the caller's MCP skill list (docs/SPEC.md §13.2). */
 skillsRoutes.put("/skills/:ns/:name/listed", async (c) => {
 	const id = skillIdParam(c);
-	const { listed } = await parseJson(c, SetSkillListedRequestSchema);
-	return c.json(await setSkillListed(c.var.ctx, { id, listed }));
+	const { listed, version, auto_update } = await parseJson(c, SetSkillListedRequestSchema);
+	return c.json(await setSkillListed(c.var.ctx, { id, listed, version, auto_update }));
 });
 
 /** Stats for every skill the caller owns (`shareskill stats` with no id). */

@@ -121,6 +121,8 @@ describe("panel_snapshot", () => {
 			latest_version: 1,
 			listed: true,
 			listed_by_default: true,
+			pinned_version: null,
+			auto_update: false,
 		});
 		expect(snapshot.available_skills.find((s) => s.id === w.boCompany.id)).toMatchObject({ access: "company", listed: false, listed_by_default: false });
 

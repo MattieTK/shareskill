@@ -126,6 +126,10 @@ export function skillEntry(ctx: AppContext, base: string, skill: VisibleSkillVer
 		_meta: {
 			[`${META_PREFIX}id`]: skillIdOf(skill),
 			[`${META_PREFIX}version`]: skill.version.version,
+			[`${META_PREFIX}latest_version`]: skill.latest_version,
+			...(skill.pinned_version !== null ? { [`${META_PREFIX}pinned_version`]: skill.pinned_version } : {}),
+			[`${META_PREFIX}auto_update`]: skill.auto_update,
+			[`${META_PREFIX}update_available`]: skill.latest_version !== null && skill.version.version < skill.latest_version,
 			[`${META_PREFIX}author_handle`]: skill.owner_handle,
 			[`${META_PREFIX}access`]: accessFor(ctx, skill),
 			[`${META_PREFIX}updated_at`]: skill.updated_at,

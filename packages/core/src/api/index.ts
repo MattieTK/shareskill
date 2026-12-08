@@ -563,9 +563,13 @@ export const SkillStatsListResponseSchema = z.object({
 });
 export type SkillStatsListResponse = z.infer<typeof SkillStatsListResponseSchema>;
 
-/** PUT /api/v1/skills/:ns/:name/listed and set_skill_listed: whether the skill is in your MCP skill list. */
+/** PUT /api/v1/skills/:ns/:name/listed and set_skill_listed: whether the skill is in your MCP skill list and its version pinning. */
 export const SetSkillListedRequestSchema = z.object({
   listed: z.boolean(),
+  /** Pin the MCP-served copy to a specific published version (or upgrade to latest). */
+  version: VersionNumberSchema.optional(),
+  /** When true, always serve the latest version over MCP instead of pinning. */
+  auto_update: z.boolean().optional(),
 });
 export type SetSkillListedRequest = z.infer<typeof SetSkillListedRequestSchema>;
 
@@ -574,6 +578,12 @@ export const SetSkillListedResponseSchema = z.object({
   listed: z.boolean(),
   /** Whether the skill is in the list without a choice: your own skills and skills shared with you by email. */
   listed_by_default: z.boolean(),
+  /** Version served over MCP when pinned; null when tracking latest. */
+  pinned_version: VersionNumberSchema.nullable().optional(),
+  /** Whether this skill tracks the latest published version automatically over MCP. */
+  auto_update: z.boolean().optional(),
+  /** Latest published version of the skill. */
+  latest_version: VersionNumberSchema.nullable().optional(),
   /** Plain-language statement of the result. */
   effect: z.string(),
 });

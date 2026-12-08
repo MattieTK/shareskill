@@ -511,6 +511,10 @@ function ListRow({ skill, state, ctl, snapshot }: Props & { skill: AvailableSkil
 	const key = opKey.listed(skill.id);
 	const badge = listBadge(skill);
 	const author = skill.author.display_name ? `${skill.author.display_name} (@${skill.author.handle})` : `@${skill.author.handle}`;
+	const busy = isBusy(state, key);
+	const pinned = skill.pinned_version ?? null;
+	const autoUpdate = skill.auto_update === true;
+	const hasUpdate = skill.listed && !autoUpdate && pinned !== null && skill.latest_version !== null && pinned < skill.latest_version;
 	return (
 		<li class="row-item">
 			<label class="row-main">
@@ -518,7 +522,7 @@ function ListRow({ skill, state, ctl, snapshot }: Props & { skill: AvailableSkil
 					type="checkbox"
 					role="switch"
 					checked={pendingListed(state, key) ?? skill.listed}
-					disabled={isBusy(state, key)}
+					disabled={busy}
 					aria-label={`List ${skill.id} in my MCP skill list`}
 					onChange={(event) =>
 						void ctl.run(key, { name: "set_skill_listed", arguments: { id: skill.id, listed: (event.target as HTMLInputElement).checked } })
@@ -529,6 +533,9 @@ function ListRow({ skill, state, ctl, snapshot }: Props & { skill: AvailableSkil
 						<span class="name">{skill.name}</span>
 						{badge && <span class={`pill ${badge}`}>{badge}</span>}
 						<span class="pill subtle">{skill.access === "company" ? "company" : "shared with you"}</span>
+						{skill.listed && autoUpdate && <span class="pill subtle">auto-update</span>}
+						{skill.listed && !autoUpdate && pinned !== null && <span class="pill subtle">pinned v{pinned}</span>}
+						{hasUpdate && <span class="pill added">v{skill.latest_version} available</span>}
 					</span>
 					<span class="muted small">
 						<span class="mono">{skill.id}</span> · {author}
@@ -536,6 +543,38 @@ function ListRow({ skill, state, ctl, snapshot }: Props & { skill: AvailableSkil
 					{skill.description && <span class="desc">{skill.description}</span>}
 				</span>
 			</label>
+			{skill.listed && (
+				<div class="actions">
+					{hasUpdate && skill.latest_version !== null && (
+						<button
+							type="button"
+							class="primary tiny-text"
+							disabled={busy}
+							onClick={() =>
+								void ctl.run(key, {
+									name: "set_skill_listed",
+									arguments: { id: skill.id, listed: true, version: skill.latest_version },
+								})
+							}
+						>
+							Update to v{skill.latest_version}
+						</button>
+					)}
+					<button
+						type="button"
+						class="ghost tiny-text"
+						disabled={busy}
+						onClick={() =>
+							void ctl.run(key, {
+								name: "set_skill_listed",
+								arguments: { id: skill.id, listed: true, auto_update: !autoUpdate },
+							})
+						}
+					>
+						{autoUpdate ? "Pin version" : "Enable auto-update"}
+					</button>
+				</div>
+			)}
 			<OpStatus op={state.ops[key]} opKey={key} ctl={ctl} ttlMinutes={snapshot.limits.confirmation_ttl_minutes} />
 		</li>
 	);
