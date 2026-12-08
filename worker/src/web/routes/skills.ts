@@ -1,11 +1,13 @@
-import type { SearchScope, SkillDetail, SkillSummary } from "@shareskill/core/api";
+import type { SearchScope, SkillDetail, SkillSummary, UpdateInfo } from "@shareskill/core/api";
 import { Hono } from "hono";
 import { base64UrlEncode, timingSafeEqual } from "../../auth/crypto.ts";
 import { cookieSecret, isSameOriginPost, requireBrowserUser } from "../../auth/session.ts";
 import type { User } from "../../context.ts";
 import { AppError } from "../../errors.ts";
-import { setSkillListed } from "../../services/skill-list.ts";
+import { loadVisibleSkill } from "../../services/skill-access.ts";
+import { listPrefsFor, setSkillListed, type ListPref } from "../../services/skill-list.ts";
 import { getSkill, searchSkills } from "../../services/skills.ts";
+import { checkUpdates } from "../../services/updates.ts";
 import type { WebEnv } from "../app.ts";
 import { errorPage, html, raw, type SafeHtml } from "../html.ts";
 import { navFor, shellResponse } from "../layout.ts";
@@ -109,6 +111,10 @@ const DETAIL_STYLES = `
 .files-table tr:last-child td{border-bottom:0}
 .files-table th{color:var(--muted);font-weight:600;font-size:.82rem}
 .files-table td.num{text-align:right;font-variant-numeric:tabular-nums;color:var(--muted);white-space:nowrap}
+.detail-actions{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center}
+.update-box{background:var(--warn-bg);color:var(--warn-fg);border-radius:10px;padding:.9rem 1.1rem;margin:1rem 0}
+.update-box p{margin:.25rem 0}
+.update-box ul{margin:.4rem 0 .75rem;padding-left:1.2rem;font-size:.9rem}
 .versions{list-style:none;padding:0;margin:0;display:grid;gap:.5rem}
 .versions li{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:.7rem .9rem;font-size:.9rem}
 .versions .v-head{display:flex;flex-wrap:wrap;gap:.35rem .75rem;align-items:baseline}
@@ -168,10 +174,34 @@ ${
 }`;
 }
 
-function renderSkillDetail(input: { detail: SkillDetail; csrf: string }): SafeHtml {
-	const { detail, csrf } = input;
+function renderUpdateBanner(detail: SkillDetail, pref: ListPref, update: UpdateInfo, csrf: string): SafeHtml {
+	const diffLines: string[] = [
+		...update.diff.added.map((p) => `+ ${p}`),
+		...update.diff.modified.map((p) => `~ ${p}`),
+		...update.diff.removed.map((p) => `- ${p}`),
+	];
+	return html`<section class="update-box" aria-label="Update available">
+<p><strong>Update available for your MCP skill list:</strong> pinned at v${pref.pinned_version}, latest is v${update.latest_version}.</p>
+${
+	update.versions.some((v) => v.changelog)
+		? html`<ul>${update.versions.filter((v) => v.changelog).map((v) => html`<li><strong>v${v.version}:</strong> ${v.changelog}</li>`)}</ul>`
+		: ""
+}
+${diffLines.length > 0 ? html`<p>Changed files: ${diffLines.map((line, i) => html`${i > 0 ? ", " : ""}<code>${line}</code>`)}</p>` : ""}
+<form method="post" action="${skillHref(detail)}/listed">
+<input type="hidden" name="csrf" value="${csrf}">
+<input type="hidden" name="listed" value="true">
+<input type="hidden" name="version" value="${update.latest_version}">
+<button type="submit" class="primary">Approve &amp; update to v${update.latest_version}</button>
+</form>
+</section>`;
+}
+
+function renderSkillDetail(input: { detail: SkillDetail; pref: ListPref; update: UpdateInfo | null; csrf: string }): SafeHtml {
+	const { detail, pref, update, csrf } = input;
 	const installCmd = `shareskill install ${detail.id} --all-detected`;
 	const nextListed = !detail.listed;
+	const isOwner = detail.access === "owner";
 	return html`<p class="crumb"><a href="/skills">← All skills</a></p>
 <div class="detail-head">
 <div>
@@ -179,18 +209,33 @@ function renderSkillDetail(input: { detail: SkillDetail; csrf: string }): SafeHt
 <div class="detail-meta">
 <span class="pill">${visibilityLabel(detail)}</span>
 ${detail.listed ? html`<span class="pill listed">In your MCP list</span>` : ""}
+${detail.listed && pref.auto_update ? html`<span class="pill">Auto-update</span>` : ""}
+${detail.listed && !pref.auto_update && pref.pinned_version !== null ? html`<span class="pill">Pinned v${pref.pinned_version}</span>` : ""}
 <span>v${detail.version}</span>
 <span>by @${detail.author.handle}</span>
 <span>Updated ${formatDate(detail.updated_at)}</span>
 </div>
 </div>
+<div class="detail-actions">
+${
+	detail.listed && !isOwner
+		? html`<form method="post" action="${skillHref(detail)}/listed">
+<input type="hidden" name="csrf" value="${csrf}">
+<input type="hidden" name="listed" value="true">
+<input type="hidden" name="auto_update" value="${pref.auto_update ? "false" : "true"}">
+<button type="submit">${pref.auto_update ? "Pin version" : "Enable auto-update"}</button>
+</form>`
+		: ""
+}
 <form method="post" action="${skillHref(detail)}/listed">
 <input type="hidden" name="csrf" value="${csrf}">
 <input type="hidden" name="listed" value="${nextListed ? "true" : "false"}">
 <button type="submit" class="${nextListed ? "primary" : ""}">${nextListed ? "Add to my MCP list" : "Remove from my MCP list"}</button>
 </form>
 </div>
+</div>
 ${detail.description ? html`<p class="lead">${detail.description}</p>` : ""}
+${update ? renderUpdateBanner(detail, pref, update, csrf) : ""}
 
 <div class="install-box">
 <span class="muted">CLI install</span>
@@ -252,7 +297,10 @@ skillsPages.get("/skills/:ns/:name", async (c, next) => {
 	if (!auth.ok) return auth.response;
 	const id = `${ns}/${name}`;
 	let detail: SkillDetail;
+	let skillUuid: string;
 	try {
+		const row = await loadVisibleSkill(auth.ctx, id);
+		skillUuid = row.id;
 		detail = await getSkill(auth.ctx, { id });
 	} catch (error) {
 		if (error instanceof AppError && (error.code === "not_found" || error.code === "invalid_request")) {
@@ -260,11 +308,22 @@ skillsPages.get("/skills/:ns/:name", async (c, next) => {
 		}
 		throw error;
 	}
+	const pref = (await listPrefsFor(auth.ctx, [skillUuid])).get(skillUuid) ?? {
+		listed: detail.listed ?? false,
+		listed_by_default: false,
+		pinned_version: null,
+		auto_update: false,
+	};
+	let update: UpdateInfo | null = null;
+	if (pref.listed && !pref.auto_update && pref.pinned_version !== null && detail.latest_version !== null && pref.pinned_version < detail.latest_version) {
+		const updates = await checkUpdates(auth.ctx, { installed: [{ id: detail.id, version: pref.pinned_version }] });
+		update = updates.updates[0] ?? null;
+	}
 	const csrf = await listCsrfToken(c.env, auth.user, detail.id);
 	return shellResponse({
 		title: detail.id,
 		nav: navFor(c.env, auth.user, "skills"),
-		body: renderSkillDetail({ detail, csrf }),
+		body: renderSkillDetail({ detail, pref, update, csrf }),
 		styles: DETAIL_STYLES,
 		scripts: [PAGE_SCRIPT],
 		wide: true,
@@ -291,8 +350,18 @@ skillsPages.post("/skills/:ns/:name/listed", async (c) => {
 	}
 	const listedRaw = form.get("listed");
 	if (listedRaw !== "true" && listedRaw !== "false") return errorPage(400, "Bad request", "Invalid listed value.");
+	const versionRaw = form.get("version");
+	let version: number | undefined;
+	if (typeof versionRaw === "string" && versionRaw.trim() !== "") {
+		const parsed = Number(versionRaw);
+		if (!Number.isInteger(parsed) || parsed < 1) return errorPage(400, "Bad request", "Invalid version.");
+		version = parsed;
+	}
+	const autoRaw = form.get("auto_update");
+	let auto_update: boolean | undefined;
+	if (autoRaw === "true" || autoRaw === "false") auto_update = autoRaw === "true";
 	try {
-		await setSkillListed(auth.ctx, { id, listed: listedRaw === "true" });
+		await setSkillListed(auth.ctx, { id, listed: listedRaw === "true", version, auto_update });
 	} catch (error) {
 		if (error instanceof AppError && error.code === "not_found") {
 			return errorPage(404, "Skill not found", "This skill does not exist or has not been shared with you.");

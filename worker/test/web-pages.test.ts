@@ -489,7 +489,35 @@ describe("GET /skills and /skills/@ns/name (directory)", () => {
 
 		const afterToggle = await html(await page(detailPath, viewer));
 		expect(afterToggle).toContain("In your MCP list");
+		expect(afterToggle).toContain("Pinned v1");
 		expect(afterToggle).toContain("Remove from my MCP list");
+
+		// Publish v2; viewer sees an Update available banner with changelog + file diff and can approve it.
+		await publishInline(ctxFor(author), {
+			changelog: "Add second checklist item",
+			files: [
+				{
+					path: "SKILL.md",
+					content: "---\nname: docs-helper\ndescription: Helps migrate docs <script>alert(1)</script>\n---\n# Docs Helper\nRun checks before opening a PR.\n",
+				},
+				{ path: "references/checklist.md", content: "- run tests\n- check links\n" },
+			],
+		});
+		const withUpdate = await html(await page(detailPath, viewer));
+		expect(withUpdate).toContain("Update available for your MCP skill list");
+		expect(withUpdate).toContain("Add second checklist item");
+		expect(withUpdate).toContain("~ references/checklist.md");
+		expect(withUpdate).toContain("Approve &amp; update to v2");
+
+		const approveRes = await workerFetch(`${detailPath}/listed`, {
+			method: "POST",
+			headers: { Cookie: await cookieFor(viewer), Origin: ORIGIN, "Content-Type": "application/x-www-form-urlencoded" },
+			body: new URLSearchParams({ csrf: csrfMatch![1]!, listed: "true", version: "2" }),
+		});
+		expect(approveRes.status).toBe(303);
+		const afterApprove = await html(await page(detailPath, viewer));
+		expect(afterApprove).toContain("Pinned v2");
+		expect(afterApprove).not.toContain("Update available for your MCP skill list");
 
 		// Private skill returns 404 to another user.
 		const hidden = await page(`/skills/@${author.handle}/private-only`, viewer);

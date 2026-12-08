@@ -32,7 +32,7 @@ async function search(query: string): Promise<string[]> {
 describe("D1 migrations", () => {
 	it("are applied and recorded", async () => {
 		const applied = await all<{ name: string }>(env.DB, "SELECT name FROM d1_migrations ORDER BY id");
-		expect(applied.map((row) => row.name)).toEqual(["0001_initial.sql", "0002_mcp_skill_list.sql"]);
+		expect(applied.map((row) => row.name)).toEqual(["0001_initial.sql", "0002_mcp_skill_list.sql", "0003_mcp_skill_version_pinning.sql"]);
 		const tables = await all<{ name: string }>(env.DB, "SELECT name FROM sqlite_master WHERE type IN ('table') AND name NOT LIKE 'skills_fts_%' AND name NOT LIKE '\\_%' ESCAPE '\\' ORDER BY name");
 		expect(tables.map((row) => row.name)).toEqual(
 			expect.arrayContaining(["audit_log", "confirmations", "grants", "installs", "invites", "skill_list_prefs", "skill_uses", "skill_versions", "skills", "skills_fts", "transfers", "users"]),

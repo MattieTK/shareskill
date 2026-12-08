@@ -79,6 +79,9 @@ describe("skills extension: end to end with the v2 client", () => {
 		expect(entry._meta).toEqual({
 			"io.shareskill/id": id,
 			"io.shareskill/version": 1,
+			"io.shareskill/latest_version": 1,
+			"io.shareskill/auto_update": false,
+			"io.shareskill/update_available": false,
 			"io.shareskill/author_handle": "ext-owner",
 			"io.shareskill/access": "shared_with_you",
 			"io.shareskill/updated_at": expect.any(String),
@@ -155,7 +158,15 @@ describe("the MCP skill list", () => {
 
 		const bobMcp = await McpTestSession.connect(bob.token);
 		const added = await callToolJson(bobMcp, "set_skill_listed", { id: "@list-alice/alice-company", listed: true });
-		expect(added).toEqual({ id: "@list-alice/alice-company", listed: true, listed_by_default: false, effect: expect.stringContaining("is in your MCP skill list") });
+		expect(added).toEqual({
+			id: "@list-alice/alice-company",
+			listed: true,
+			listed_by_default: false,
+			pinned_version: 1,
+			auto_update: false,
+			latest_version: 1,
+			effect: expect.stringContaining("is in your MCP skill list"),
+		});
 		const hidden = await callToolJson(bobMcp, "set_skill_listed", { id: "@list-bob/bob-own", listed: false });
 		expect(hidden).toMatchObject({ listed: false, listed_by_default: true });
 		expect(await listedIds(bob)).toEqual(["@list-alice/alice-company", "@list-alice/alice-people"]);
@@ -182,7 +193,11 @@ describe("the MCP skill list", () => {
 
 		// Audited as a preference, not shown on the admin panel.
 		const audit = await all<{ action: string; detail_json: string }>(env.DB, "SELECT action, detail_json FROM audit_log WHERE actor_id = ? AND action = 'skill.list_pref_changed'", bob.ctx.user.id);
-		expect(audit.map((row) => JSON.parse(row.detail_json))).toEqual([{ listed: true }, { listed: false }, { listed: true }]);
+		expect(audit.map((row) => JSON.parse(row.detail_json))).toEqual([
+			{ listed: true, pinned_version: 1, auto_update: false },
+			{ listed: false, pinned_version: null, auto_update: false },
+			{ listed: true, pinned_version: null, auto_update: false },
+		]);
 		const admin = await signInUser("admin@example.com");
 		const stats = await getAdminStats(admin.ctx);
 		expect(stats.recent_activity.map((entry) => entry.action)).not.toContain("skill.list_pref_changed");
@@ -190,8 +205,8 @@ describe("the MCP skill list", () => {
 		// listPrefsFor (used by the control panel).
 		const prefs = await listPrefsFor(bob.ctx, [await uuidOf("@list-alice/alice-company"), await uuidOf("@list-alice/alice-private"), await uuidOf("@list-bob/bob-own")]);
 		expect(Object.fromEntries([...prefs].map(([key, value]) => [key, value]))).toEqual({
-			[await uuidOf("@list-alice/alice-company")]: { listed: true, listed_by_default: false },
-			[await uuidOf("@list-bob/bob-own")]: { listed: true, listed_by_default: true },
+			[await uuidOf("@list-alice/alice-company")]: { listed: true, listed_by_default: false, pinned_version: 1, auto_update: false },
+			[await uuidOf("@list-bob/bob-own")]: { listed: true, listed_by_default: true, pinned_version: null, auto_update: false },
 		});
 	});
 
@@ -433,5 +448,97 @@ describe("MCP usage counting", () => {
 		await run(env.DB, "UPDATE users SET email = 'renamed-gone@example.com', handle = 'renamed-gone' WHERE email = 'uses-gone@example.com'");
 		const who = await mcp.client.callTool({ name: "whoami", arguments: {} });
 		expect(who.structuredContent).toMatchObject({ email: "renamed-gone@example.com" });
+	});
+});
+
+describe("MCP skill version pinning and auto-update", () => {
+	it("pins colleagues' skills on add, serves the pinned version until approved, and supports opt-in auto-update", async () => {
+		const owner = await signInUser("pin-owner@example.com");
+		const viewer = await signInUser("pin-viewer@example.com");
+
+		await publishViaMcp(owner.token, skillFiles("pinned-skill", { description: "Version one instructions." }));
+		const id = "@pin-owner/pinned-skill";
+		await setVisibility(id, "company");
+
+		// Adding a company skill pins it to v1.
+		const viewerMcp = await McpTestSession.connect(viewer.token);
+		const added = await callToolJson(viewerMcp, "set_skill_listed", { id, listed: true });
+		expect(added).toMatchObject({ listed: true, pinned_version: 1, auto_update: false, latest_version: 1 });
+
+		// Owner publishes v2.
+		await publishViaMcp(owner.token, skillFiles("pinned-skill", { description: "Version two instructions." }));
+
+		// Owner's own copy tracks latest (v2) automatically.
+		const ownList = await (await skillsFor(owner)).skills.list();
+		const ownEntry = ownList.skills.find((s) => s.uri === uri(id))!;
+		expect(ownEntry._meta).toMatchObject({
+			"io.shareskill/version": 2,
+			"io.shareskill/latest_version": 2,
+			"io.shareskill/update_available": false,
+		});
+
+		// Viewer still receives v1 over MCP, with update_available: true.
+		const viewerExt = await skillsFor(viewer);
+		const viewerList = await viewerExt.skills.list();
+		const viewerEntry = viewerList.skills.find((s) => s.uri === uri(id))!;
+		expect(viewerEntry.frontmatter.description).toBe("Version one instructions.");
+		expect(viewerEntry._meta).toMatchObject({
+			"io.shareskill/version": 1,
+			"io.shareskill/latest_version": 2,
+			"io.shareskill/pinned_version": 1,
+			"io.shareskill/auto_update": false,
+			"io.shareskill/update_available": true,
+		});
+		const readV1 = await viewerExt.skills.read(viewerEntry);
+		expect(readV1.text).toContain("Version one instructions.");
+
+		// Viewer approves update to v2.
+		const upgraded = await callToolJson(viewerMcp, "set_skill_listed", { id, listed: true, version: 2 });
+		expect(upgraded).toMatchObject({ listed: true, pinned_version: 2, auto_update: false, latest_version: 2 });
+		const afterUpgrade = await viewerExt.skills.get(uri(id));
+		expect(afterUpgrade.skill.frontmatter.description).toBe("Version two instructions.");
+		expect(afterUpgrade.skill._meta).toMatchObject({
+			"io.shareskill/version": 2,
+			"io.shareskill/latest_version": 2,
+			"io.shareskill/pinned_version": 2,
+			"io.shareskill/update_available": false,
+		});
+
+		// Viewer opts into auto-update; v3 takes effect immediately.
+		const autoOn = await callToolJson(viewerMcp, "set_skill_listed", { id, listed: true, auto_update: true });
+		expect(autoOn).toMatchObject({ listed: true, pinned_version: null, auto_update: true, latest_version: 2 });
+		await publishViaMcp(owner.token, skillFiles("pinned-skill", { description: "Version three instructions." }));
+		const afterV3 = await viewerExt.skills.get(uri(id));
+		expect(afterV3.skill.frontmatter.description).toBe("Version three instructions.");
+		expect(afterV3.skill._meta).toMatchObject({
+			"io.shareskill/version": 3,
+			"io.shareskill/latest_version": 3,
+			"io.shareskill/auto_update": true,
+			"io.shareskill/update_available": false,
+		});
+	});
+
+	it("lazily pins default-listed people-shared skills on first MCP read", async () => {
+		const owner = await signInUser("pin-people-owner@example.com");
+		const viewer = await signInUser("pin-people-viewer@example.com");
+
+		await publishViaMcp(owner.token, skillFiles("shared-pin", { description: "Initial shared version." }));
+		const id = "@pin-people-owner/shared-pin";
+		const ownerMcp = await McpTestSession.connect(owner.token);
+		await callToolJson(ownerMcp, "share_skill", { id, emails: [viewer.ctx.user.email] });
+
+		const viewerExt = await skillsFor(viewer);
+		const first = await viewerExt.skills.get(uri(id));
+		await viewerExt.skills.read(first.skill);
+
+		await publishViaMcp(owner.token, skillFiles("shared-pin", { description: "Unreviewed v2 edit." }));
+		const second = await viewerExt.skills.get(uri(id));
+		expect(second.skill.frontmatter.description).toBe("Initial shared version.");
+		expect(second.skill._meta).toMatchObject({
+			"io.shareskill/version": 1,
+			"io.shareskill/latest_version": 2,
+			"io.shareskill/pinned_version": 1,
+			"io.shareskill/update_available": true,
+		});
 	});
 });

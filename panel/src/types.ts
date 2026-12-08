@@ -50,6 +50,8 @@ export interface AvailableSkill {
 	latest_version: number | null;
 	listed: boolean;
 	listed_by_default: boolean;
+	pinned_version?: number | null;
+	auto_update?: boolean;
 }
 
 export interface Transfer {
